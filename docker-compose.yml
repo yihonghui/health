@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # 青听应用服务
+  qingting:
+    build: .
+    container_name: qingting-app
+    # 不暴露端口到宿主机，仅通过 nginx 反向代理访问
+    expose:
+      - "8080"
+    env_file:
+      - .env
+    environment:
+      # 生产模式：关闭 /treehole/ai_test、/user/create 等调试接口
+      APP_ENV: production
+      DEBUG: "0"
+      # 数据目录重定向到挂载卷，避免 named volume 覆盖 /app 导致代码更新不生效
+      DATA_DIR: /app/data
+      TTS_CACHE_DIR: /app/data/tts_cache
+    volumes:
+      # 只持久化数据（数据库 + TTS 缓存），代码始终来自镜像（重新构建即可更新）
+      - qingting-data:/app/data
+    restart: unless-stopped
+    networks:
+      - qingting-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/status')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # Nginx 反向代理服务（处理 HTTPS 终止）
+  nginx:
+    image: nginx:alpine
+    container_name: qingting-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Nginx 配置文件
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      # SSL 证书（用于 HTTPS，须先运行 ./generate_ssl_cert.sh 或放置正式证书）
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      # 日志
+      - qingting-nginx-logs:/var/log/nginx
+    depends_on:
+      qingting:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - qingting-network
+
+# 定义网络
+networks:
+  qingting-network:
+    driver: bridge
+
+# 定义数据卷
+volumes:
+  qingting-data:
+    driver: local
+  qingting-logs:
+    driver: local
+  qingting-nginx-logs:
+    driver: local

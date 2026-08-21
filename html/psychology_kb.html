@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心理锦囊 - 青听 AI校园成长陪伴</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // 跟随主页夜间模式（放在 head 顶部，防止亮色闪烁）
+        (function () {
+            try { if (localStorage.getItem('qingting_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+        })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0fdf4;
+            color: #14532d;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* ===== 动态粒子背景 ===== */
+        #particleCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2; pointer-events: none;
+        }
+        .bg-blob {
+            position: fixed; border-radius: 50%; filter: blur(90px);
+            z-index: -1; opacity: 0.6;
+            animation: breezeMove 15s infinite ease-in-out alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 45vw; height: 45vw; background: rgba(134,239,172,0.5); animation-duration: 20s; }
+        .blob-2 { bottom: -10%; right: -10%; width: 38vw; height: 38vw; background: rgba(110,231,183,0.4); animation-duration: 25s; animation-delay: -5s; }
+        .blob-3 { top: 30%; left: 30%; width: 32vw; height: 32vw; background: rgba(190,246,100,0.3); opacity: 0.5; animation-duration: 22s; animation-delay: -10s; }
+        @keyframes breezeMove {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 30px) scale(1.12); }
+            100% { transform: translate(-30px, -40px) scale(0.96); }
+        }
+
+        /* ===== 卡片入场 stagger 动画 ===== */
+        .kb-card {
+            opacity: 0; transform: translateY(28px);
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.35s ease;
+        }
+        .kb-card.visible {
+            opacity: 1; transform: translateY(0);
+        }
+        .daily-pick-card {
+            opacity: 0; transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .daily-pick.visible .daily-pick-card {
+            opacity: 1; transform: translateY(0);
+            transition-delay: 0.2s;
+        }
+
+        /* ===== 按钮微交互增强 ===== */
+        .search-bar button:active,
+        .category-tab:active,
+        .favorites-tab:active,
+        .pagination button:active:not(:disabled),
+        .tts-btn:active {
+            transform: scale(0.96) !important;
+        }
+        .search-bar input:focus {
+            box-shadow: 0 0 0 3px rgba(34,197,94,0.18), 0 8px 24px rgba(20,83,45,0.08);
+            border-color: #22c55e;
+        }
+        .kb-card:hover::before {
+            content: '';
+            position: absolute; inset: -1px;
+            border-radius: 23px;
+            background: linear-gradient(135deg, rgba(34,197,94,0.12), transparent, rgba(16,185,129,0.08));
+            pointer-events: none;
+            z-index: -1;
+        }
+        .kb-card { position: relative; overflow: hidden; }
+
+        /* ===== 快捷标签微光效果 ===== */
+        .quick-tag {
+            padding: 6px 14px; border-radius: 16px;
+            background: rgba(255,255,255,0.7); border: 1px solid #bbf7d0;
+            color: #166534; font-size: 13px; cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .quick-tag:hover {
+            background: linear-gradient(135deg, #dcfce7, #f0fdf4);
+            border-color: #86efac;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(34,197,94,0.15);
+        }
+        .quick-tag:active { transform: scale(0.94); }
+
+        /* ===== 流动跑马灯标签 ===== */
+        .marquee-container {
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .marquee-title {
+            font-size: 13px; color: #166534; opacity: 0.7;
+            margin-bottom: 10px; padding-left: 4px;
+        }
+        .marquee-row {
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 10px;
+            mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+        }
+        .marquee-row:last-child { margin-bottom: 0; }
+        .marquee-track {
+            display: flex;
+            gap: 10px;
+            width: max-content;
+        }
+        .marquee-track.left {
+            animation: marqueeScroll 40s linear infinite;
+        }
+        .marquee-track.right {
+            animation: marqueeScrollRight 50s linear infinite;
+        }
+        .marquee-row:hover .marquee-track {
+            animation-play-state: paused;
+        }
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        @keyframes marqueeScrollRight {
+            0% { transform: translateX(-50%); }
+            100% { transform: translateX(0); }
+        }
+
+        /* ===== 搜索框呼吸发光 ===== */
+        .search-bar {
+            position: relative;
+        }
+        .search-bar::before {
+            content: '';
+            position: absolute; inset: -2px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(34,197,94,0.06), rgba(110,231,183,0.04), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none; z-index: -1;
+        }
+        .search-bar:focus-within::before {
+            opacity: 1;
+        }
+
+        /* ===== 每日推荐卡片微光边框 ===== */
+        .daily-pick-card {
+            position: relative;
+        }
+        .daily-pick-card::after {
+            content: '';
+            position: absolute; inset: 0;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(245,158,11,0.05), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.4s;
+            pointer-events: none;
+        }
+        .daily-pick-card:hover::after { opacity: 1; }
+
+        /* ===== 减少动画偏好支持 ===== */
+        @media (prefers-reduced-motion: reduce) {
+            .kb-card, .daily-pick-card, .bg-blob, .search-bar button,
+            .category-tab, .kb-icon, .tts-btn.playing {
+                animation: none !important;
+                transition: opacity 0.2s !important;
+                transform: none !important;
+            }
+            .kb-card { opacity: 1; }
+            .daily-pick-card { opacity: 1; }
+        }
+        header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(20, 83, 45, 0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 18px 30px; }
+        .logo {
+            font-size: 28px; font-weight: 800; color: #166534;
+            display: flex; align-items: center; gap: 12px;
+            letter-spacing: 3px; text-decoration: none;
+        }
+        .logo i { color: #22c55e; font-size: 24px; filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.4)); }
+        .logo span { font-size: 13px; opacity: 0.6; font-weight: normal; margin-left: 15px; letter-spacing: 1px; border-left: 1px solid rgba(20, 83, 45, 0.3); padding-left: 15px; }
+        .back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 22px; border-radius: 25px;
+            color: #166534; font-size: 14px; font-weight: 500;
+            text-decoration: none; background: rgba(34, 197, 94, 0.1);
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #dcfce7; color: #15803d; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; min-height: 80vh; }
+        .section-header { margin-bottom: 30px; text-align: left; position: relative; padding-left: 20px; border-left: 4px solid #22c55e; }
+        .section-title { font-size: 32px; margin-bottom: 8px; font-weight: 700; color: #14532d; }
+        .section-desc { color: #166534; font-size: 15px; opacity: 0.8; }
+
+        .search-bar {
+            display: flex; gap: 12px; margin-bottom: 24px;
+            background: rgba(255,255,255,0.85); padding: 16px; border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(20,83,45,0.06);
+        }
+        .search-bar input {
+            flex: 1; padding: 12px 18px; border-radius: 14px;
+            border: 1px solid #bbf7d0; outline: none; font-size: 15px; background: #f0fdf4; color: #14532d;
+        }
+        .search-bar input:focus { border-color: #22c55e; }
+        .search-bar button {
+            padding: 12px 24px; border-radius: 14px; border: none;
+            background: linear-gradient(135deg, #22c55e, #10b981); color: white;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .search-bar button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(34,197,94,0.3); }
+
+        .category-tabs {
+            display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px;
+        }
+        .category-tab {
+            padding: 8px 18px; border-radius: 20px; cursor: pointer;
+            background: rgba(255,255,255,0.7); border: 1px solid #bbf7d0;
+            color: #166534; font-size: 14px; font-weight: 500; transition: 0.3s;
+        }
+        .category-tab:hover { background: #dcfce7; border-color: #22c55e; }
+        .category-tab.active {
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: white; border-color: transparent;
+            box-shadow: 0 4px 12px rgba(34,197,94,0.25);
+        }
+
+        .kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+        .kb-card {
+            background: rgba(255,255,255,0.88); backdrop-filter: blur(15px);
+            padding: 26px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 10px 30px rgba(20,83,45,0.07);
+            transition: all 0.35s ease; cursor: pointer;
+            display: flex; flex-direction: column;
+        }
+        .kb-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(20,83,45,0.12); }
+        .kb-card-header {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+        }
+        .kb-icon {
+            width: 42px; height: 42px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #86efac, #22c55e); color: white; font-size: 18px;
+        }
+        .kb-category-tag {
+            font-size: 12px; padding: 4px 12px; border-radius: 20px;
+            background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+        }
+        .kb-title { font-size: 18px; font-weight: 700; color: #14532d; margin-bottom: 10px; }
+        .kb-summary { font-size: 14px; color: #166534; opacity: 0.85; line-height: 1.6; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+        .kb-source {
+            margin-top: 14px; padding-top: 14px; border-top: 1px dashed #bbf7d0;
+            font-size: 12px; color: #15803d; opacity: 0.8; line-height: 1.5;
+        }
+        .empty-tip { text-align: center; padding: 60px 20px; color: #166534; opacity: 0.6; }
+        .pagination {
+            display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 36px;
+        }
+        .pagination button {
+            padding: 10px 22px; border-radius: 12px; border: 1px solid #bbf7d0;
+            background: white; color: #166534; font-size: 14px; cursor: pointer; transition: 0.3s;
+        }
+        .pagination button:hover:not(:disabled) { background: #dcfce7; border-color: #22c55e; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination span { font-size: 14px; color: #166534; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(20,83,45,0.35);
+            display: none; align-items: center; justify-content: center;
+            z-index: 200; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: white; border-radius: 24px; max-width: 640px; width: 100%;
+            max-height: 85vh; overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(20,83,45,0.2);
+            animation: modalSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes modalSlideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 28px 32px 18px; border-bottom: 1px solid #f0fdf4; position: relative; }
+        .modal-header h3 { font-size: 22px; color: #14532d; padding-right: 40px; }
+        .modal-close {
+            position: absolute; top: 24px; right: 24px; width: 36px; height: 36px;
+            border-radius: 50%; border: none; background: #f0fdf4; color: #166534;
+            font-size: 16px; cursor: pointer; transition: 0.3s;
+        }
+        .modal-close:hover { background: #fee2e2; color: #dc2626; }
+        .modal-body { padding: 24px 32px 32px; }
+        .modal-meta { display: flex; gap: 10px; margin-bottom: 16px; }
+        .modal-content { font-size: 15px; color: #166534; line-height: 1.8; white-space: pre-wrap; }
+        .modal-summary {
+            margin-bottom: 16px; padding: 16px 18px; background: #f0fdf4; border-radius: 14px;
+            font-size: 14px; color: #1e293b; line-height: 1.8; white-space: pre-wrap;
+            border-left: 4px solid #22c55e;
+        }
+        .modal-summary::before {
+            content: "AI 总结"; display: block; font-size: 13px; font-weight: 600;
+            color: #15803d; margin-bottom: 8px;
+        }
+        .medical-disclaimer {
+            margin-bottom: 12px; padding: 10px 14px; background: #fffbeb; border-radius: 10px;
+            font-size: 11px; color: #92400e; line-height: 1.6;
+            border-left: 3px solid #f59e0b;
+        }
+        .medical-disclaimer i { margin-right: 6px; color: #d97706; font-size: 10px; }
+        .medical-disclaimer strong { color: #b45309; font-size: 11px; }
+        .modal-source {
+            margin-top: 20px; padding: 14px 18px; background: #f0fdf4; border-radius: 14px;
+            font-size: 13px; color: #15803d; line-height: 1.6;
+        }
+        .modal-articles {
+            margin-top: 24px;
+        }
+        .modal-articles-title {
+            font-size: 15px; font-weight: 700; color: #14532d; margin-bottom: 12px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .article-list { display: flex; flex-direction: column; gap: 10px; }
+        .article-item {
+            display: block; padding: 14px 16px; border-radius: 14px;
+            background: #f8fafc; border: 1px solid #e2e8f0;
+            text-decoration: none; color: inherit; transition: all 0.25s;
+        }
+        .article-item:hover {
+            background: #f0fdf4; border-color: #86efac;
+            transform: translateX(4px);
+        }
+        .article-title {
+            font-size: 14px; font-weight: 600; color: #166534; margin-bottom: 6px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .article-title i { font-size: 12px; color: #22c55e; }
+        .article-meta {
+            font-size: 12px; color: #64748b; line-height: 1.5;
+        }
+        .article-note {
+            display: inline-block; margin-top: 6px; padding: 2px 8px;
+            background: #dcfce7; color: #15803d; border-radius: 10px;
+            font-size: 11px; font-weight: 500;
+        }
+        /* 合并后的参考来源（书籍文献） */
+        .merged-source {
+            padding: 8px 12px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #166534;
+            line-height: 1.6;
+        }
+        /* 紧凑版参考文献 */
+        .articles-compact { display: flex; flex-direction: column; gap: 6px; }
+        .article-item-compact {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 10px;
+            background: #f8fafc; border: 1px solid #e2e8f0;
+            text-decoration: none; color: inherit; transition: all 0.2s;
+        }
+        .article-item-compact:hover {
+            background: #f0fdf4; border-color: #86efac;
+        }
+        .article-num { font-size: 11px; color: #22c55e; font-weight: 600; min-width: 28px; }
+        .article-title-compact { font-size: 13px; color: #166534; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .article-source { font-size: 11px; color: #94a3b8; max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .article-ext { font-size: 10px; color: #22c55e; opacity: 0.6; }
+
+        /* 流派标签 */
+        .school-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .school-tag {
+            font-size: 11px; padding: 3px 10px; border-radius: 12px;
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e; border: 1px solid #fcd34d; font-weight: 500;
+        }
+        /* 流派筛选器 */
+        #schoolFilter { display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .school-filter-chip {
+            padding: 6px 14px; border-radius: 16px; cursor: pointer;
+            background: rgba(255,255,255,0.7); border: 1px solid #bbf7d0;
+            color: #166534; font-size: 13px; transition: 0.2s;
+        }
+        .school-filter-chip:hover { background: #dcfce7; }
+        .school-filter-chip.active {
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: white; border-color: transparent;
+        }
+        /* 伦理安全横幅 */
+        .ethical-banner {
+            display: none; margin-bottom: 20px; padding: 14px 18px;
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            border: 1px solid #fecaca; border-radius: 14px;
+            color: #991b1b; font-size: 14px; line-height: 1.7;
+        }
+        .ethical-banner.active { display: block; }
+        .ethical-banner i { margin-right: 8px; color: #dc2626; }
+
+        /* ===== 收藏功能 ===== */
+        .favorite-btn {
+            background: none; border: none; cursor: pointer;
+            font-size: 20px; padding: 4px 8px; border-radius: 50%;
+            transition: all 0.3s; color: #94a3b8; line-height: 1;
+        }
+        .favorite-btn:hover { transform: scale(1.2); }
+        .favorite-btn.favorited { color: #ef4444; }
+        .favorite-btn.favorited:hover { color: #dc2626; }
+        .favorites-tab {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 18px; border-radius: 20px; cursor: pointer;
+            background: rgba(255,255,255,0.7); border: 1px solid #bbf7d0;
+            color: #166534; font-size: 14px; font-weight: 500; transition: 0.3s;
+        }
+        .favorites-tab:hover { background: #dcfce7; border-color: #22c55e; }
+        .favorites-tab.active {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: white; border-color: transparent;
+            box-shadow: 0 4px 12px rgba(244,63,94,0.25);
+        }
+        .favorites-tab.active i { color: white; }
+        .favorites-tab i { color: #ef4444; }
+
+        /* ===== 每日推荐 ===== */
+        .daily-pick {
+            margin-bottom: 24px; background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(240,253,244,0.95));
+            border-radius: 20px; padding: 24px 28px;
+            border: 1px solid rgba(34,197,94,0.2);
+            box-shadow: 0 8px 24px rgba(20,83,45,0.06);
+            display: none;
+        }
+        .daily-pick.visible { display: block; }
+        .daily-pick-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+        }
+        .daily-pick-header i {
+            font-size: 22px; color: #f59e0b;
+            filter: drop-shadow(0 0 6px rgba(245,158,11,0.3));
+        }
+        .daily-pick-title {
+            font-size: 16px; font-weight: 700; color: #14532d;
+        }
+        .daily-pick-badge {
+            font-size: 11px; padding: 3px 10px; border-radius: 12px;
+            background: #fef3c7; color: #92400e; font-weight: 600;
+            margin-left: auto;
+        }
+        .daily-pick-card {
+            cursor: pointer; padding: 16px 18px; border-radius: 14px;
+            background: rgba(255,255,255,0.8); border: 1px solid #bbf7d0;
+            transition: all 0.3s;
+        }
+        .daily-pick-card:hover {
+            border-color: #22c55e; transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(34,197,94,0.1);
+        }
+        .daily-pick-card-title {
+            font-size: 16px; font-weight: 700; color: #14532d; margin-bottom: 6px;
+        }
+        .daily-pick-card-summary {
+            font-size: 13px; color: #166534; opacity: 0.8; line-height: 1.6;
+            overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        }
+        .daily-pick-card-source {
+            margin-top: 8px; font-size: 12px; color: #15803d; opacity: 0.7;
+        }
+
+        /* ===== TTS 朗读 ===== */
+        .tts-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 18px; border-radius: 20px; border: 1px solid #bbf7d0;
+            background: rgba(255,255,255,0.8); color: #166534;
+            font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.3s;
+            margin-top: 12px;
+        }
+        .tts-btn:hover { background: #dcfce7; border-color: #22c55e; }
+        .tts-btn.playing { background: #dcfce7; border-color: #22c55e; animation: ttsPulse 1.5s infinite; }
+        @keyframes ttsPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.3); }
+            50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+        }
+        .tts-controls {
+            display: flex; align-items: center; gap: 8px; margin-top: 10px;
+            padding: 10px 14px; background: #f0fdf4; border-radius: 14px;
+            border: 1px solid #bbf7d0; flex-wrap: wrap;
+        }
+        .tts-controls button {
+            width: 32px; height: 32px; border-radius: 50%; border: 1px solid #bbf7d0;
+            background: white; color: #166534; cursor: pointer; font-size: 13px;
+            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .tts-controls button:hover { background: #dcfce7; border-color: #22c55e; }
+        .tts-controls .tts-progress {
+            flex: 1; min-width: 80px; height: 4px; background: #bbf7d0;
+            border-radius: 2px; position: relative; overflow: hidden;
+        }
+        .tts-controls .tts-progress-bar {
+            height: 100%; background: linear-gradient(90deg, #22c55e, #10b981);
+            border-radius: 2px; width: 0%; transition: width 0.3s;
+        }
+        .tts-controls .tts-time {
+            font-size: 11px; color: #15803d; min-width: 36px; text-align: center;
+        }
+        .sentence-highlight {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border-radius: 4px; padding: 2px 4px;
+            transition: all 0.25s ease;
+            box-shadow: 0 1px 4px rgba(245,158,11,0.15);
+        }
+        .tts-sentence { transition: all 0.25s ease; }
+
+        /* ===== 阅读进度 ===== */
+        .reading-progress-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 3px;
+            z-index: 300; pointer-events: none;
+        }
+        .reading-progress-bar {
+            height: 100%; background: linear-gradient(90deg, #22c55e, #10b981);
+            width: 0%; transition: width 0.2s;
+        }
+
+        /* ===== 夜间模式（跟随主页主题） ===== */
+        html[data-theme="dark"] { color-scheme: dark; }
+        html[data-theme="dark"] body { background-color: #0b1122; color: #e2e8f0; background-image: linear-gradient(to bottom, #080d1c 0%, #0b1122 45%, #0d1728 100%); }
+        html[data-theme="dark"] .bg-blob { opacity: 0.12; filter: blur(110px) saturate(0.7); }
+        html[data-theme="dark"] #prismGrid { opacity: 0.55; }
+        html[data-theme="dark"] header { background: rgba(10,15,30,0.85); border-bottom-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .logo { color: #86efac; }
+        html[data-theme="dark"] .logo span { color: #94a3b8; border-left-color: rgba(255,255,255,0.2); }
+        html[data-theme="dark"] .back-link { background: rgba(34,197,94,0.12); color: #86efac; }
+        html[data-theme="dark"] .back-link:hover { background: rgba(34,197,94,0.22); color: #a7f3d0; }
+        html[data-theme="dark"] .section-title { color: #e2e8f0; }
+        html[data-theme="dark"] .section-desc { color: #94a3b8; }
+        html[data-theme="dark"] .marquee-title { color: #94a3b8; }
+        html[data-theme="dark"] .search-bar { background: rgba(16,23,45,0.85); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+        html[data-theme="dark"] .search-bar input { background: #101a33; border-color: rgba(110,231,183,0.3); color: #e2e8f0; }
+        html[data-theme="dark"] .search-bar input::placeholder { color: #64748b; }
+        html[data-theme="dark"] .category-tab, html[data-theme="dark"] .quick-tag, html[data-theme="dark"] .school-filter-chip, html[data-theme="dark"] .favorites-tab {
+            background: #16203a; border-color: rgba(110,231,183,0.3); color: #a7f3d0;
+        }
+        html[data-theme="dark"] .category-tab:hover, html[data-theme="dark"] .quick-tag:hover, html[data-theme="dark"] .school-filter-chip:hover, html[data-theme="dark"] .favorites-tab:hover {
+            background: rgba(34,197,94,0.18); border-color: rgba(110,231,183,0.5);
+        }
+        html[data-theme="dark"] .kb-card { background: rgba(16,23,45,0.85); border-color: rgba(255,255,255,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+        html[data-theme="dark"] .kb-card:hover { box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+        html[data-theme="dark"] .kb-category-tag { background: rgba(34,197,94,0.1); color: #6ee7b7; border-color: rgba(110,231,183,0.3); }
+        html[data-theme="dark"] .kb-title { color: #e2e8f0; }
+        html[data-theme="dark"] .kb-summary { color: #94a3b8; }
+        html[data-theme="dark"] .kb-source { color: #6ee7b7; border-top-color: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .empty-tip { color: #94a3b8; }
+        html[data-theme="dark"] .pagination button { background: #16203a; color: #a7f3d0; border-color: rgba(110,231,183,0.3); }
+        html[data-theme="dark"] .pagination button:hover:not(:disabled) { background: rgba(34,197,94,0.18); }
+        html[data-theme="dark"] .pagination span { color: #94a3b8; }
+        html[data-theme="dark"] .modal-overlay { background: rgba(0,0,0,0.6); }
+        html[data-theme="dark"] .modal-box { background: #16203a; box-shadow: 0 25px 60px rgba(0,0,0,0.5); }
+        html[data-theme="dark"] .modal-header { border-bottom-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .modal-header h3 { color: #e2e8f0; }
+        html[data-theme="dark"] .modal-close { background: #101a33; color: #94a3b8; }
+        html[data-theme="dark"] .modal-close:hover { background: rgba(239,68,68,0.15); color: #fca5a5; }
+        html[data-theme="dark"] .modal-content { color: #cbd5e1; }
+        html[data-theme="dark"] .modal-summary { background: #101a33; color: #e2e8f0; }
+        html[data-theme="dark"] .modal-summary::before { color: #6ee7b7; }
+        html[data-theme="dark"] .medical-disclaimer { background: rgba(245,158,11,0.1); color: #fcd34d; }
+        html[data-theme="dark"] .medical-disclaimer strong { color: #fcd34d; }
+        html[data-theme="dark"] .modal-source { background: #101a33; color: #6ee7b7; }
+        html[data-theme="dark"] .modal-articles-title { color: #e2e8f0; }
+        html[data-theme="dark"] .article-item, html[data-theme="dark"] .article-item-compact { background: #101a33; border-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .article-item:hover, html[data-theme="dark"] .article-item-compact:hover { background: rgba(34,197,94,0.1); border-color: rgba(110,231,183,0.35); }
+        html[data-theme="dark"] .article-title, html[data-theme="dark"] .article-title-compact { color: #a7f3d0; }
+        html[data-theme="dark"] .article-meta { color: #94a3b8; }
+        html[data-theme="dark"] .article-note { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .merged-source { background: #101a33; border-color: rgba(110,231,183,0.25); color: #a7f3d0; }
+        html[data-theme="dark"] .school-tag { background: rgba(245,158,11,0.12); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+        html[data-theme="dark"] .ethical-banner { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+        html[data-theme="dark"] .ethical-banner i { color: #f87171; }
+        html[data-theme="dark"] .daily-pick { background: linear-gradient(135deg, rgba(16,23,45,0.9), rgba(11,17,34,0.95)); border-color: rgba(110,231,183,0.2); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        html[data-theme="dark"] .daily-pick-title { color: #e2e8f0; }
+        html[data-theme="dark"] .daily-pick-badge { background: rgba(245,158,11,0.15); color: #fcd34d; }
+        html[data-theme="dark"] .daily-pick-card { background: #101a33; border-color: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .daily-pick-card-title { color: #e2e8f0; }
+        html[data-theme="dark"] .daily-pick-card-summary { color: #94a3b8; }
+        html[data-theme="dark"] .daily-pick-card-source { color: #6ee7b7; }
+        html[data-theme="dark"] .tts-btn { background: #16203a; border-color: rgba(110,231,183,0.3); color: #a7f3d0; }
+        html[data-theme="dark"] .tts-btn:hover, html[data-theme="dark"] .tts-btn.playing { background: rgba(34,197,94,0.18); }
+        html[data-theme="dark"] .tts-controls { background: #101a33; border-color: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .tts-controls button { background: #16203a; color: #a7f3d0; border-color: rgba(110,231,183,0.3); }
+        html[data-theme="dark"] .tts-controls button:hover { background: rgba(34,197,94,0.18); }
+        html[data-theme="dark"] .tts-controls .tts-progress { background: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .tts-controls .tts-time { color: #6ee7b7; }
+        html[data-theme="dark"] .sentence-highlight { background: rgba(245,158,11,0.25); color: #fde68a; box-shadow: none; }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 14px 20px; flex-wrap: wrap; gap: 12px; }
+            .section-title { font-size: 26px; }
+            .kb-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ===== Prism Grid 鼠标交互网格背景 ===== */
+        #prismGrid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Prism Grid 鼠标交互网格背景 -->
+    <canvas id="prismGrid"></canvas>
+
+    <canvas id="particleCanvas"></canvas>
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <div class="reading-progress-container">
+        <div class="reading-progress-bar" id="readingProgressBar"></div>
+    </div>
+
+    <header>
+        <div class="navbar">
+            <a href="qingting.html" class="logo"><i class="fa-solid fa-leaf"></i> 青听 <span>AI校园成长陪伴</span></a>
+            <a href="qingting.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> 返回首页</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="section-header">
+            <h1 class="section-title">心理锦囊 <span style="font-size:13px;background:#22c55e;color:white;padding:3px 12px;border-radius:20px;margin-left:10px;vertical-align:middle;font-weight:500;">内容源自专属心理学知识库</span></h1>
+            <p class="section-desc">基于心理学专业知识库，陪你认识自己、调节情绪、应对成长中的困惑。所有内容均来源于专业书籍与文献，过滤非正规网络心理内容。</p>
+        </div>
+
+        <div class="daily-pick" id="dailyPick">
+            <div class="daily-pick-header">
+                <i class="fa-solid fa-sun"></i>
+                <span class="daily-pick-title">每日推荐</span>
+                <span class="daily-pick-badge"><i class="fa-regular fa-calendar"></i> 今日精选</span>
+            </div>
+            <div class="daily-pick-card" id="dailyPickCard" onclick="openModalFromDaily(this)">
+                <div class="daily-pick-card-title" id="dailyPickTitle"></div>
+                <div class="daily-pick-card-summary" id="dailyPickSummary"></div>
+                <div class="daily-pick-card-source" id="dailyPickSource"></div>
+            </div>
+        </div>
+
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜索关键词，如焦虑、睡眠、人际关系..." />
+            <button onclick="doSearch(0)"><i class="fa-solid fa-search"></i> 搜索</button>
+        </div>
+
+        <div class="marquee-container" id="quickTags">
+            <div class="marquee-title">猜你想问：</div>
+            <div class="marquee-row">
+                <div class="marquee-track left" id="marqueeRow1"></div>
+            </div>
+            <div class="marquee-row">
+                <div class="marquee-track right" id="marqueeRow2"></div>
+            </div>
+            <div class="marquee-row">
+                <div class="marquee-track left" id="marqueeRow3" style="animation-duration: 45s;"></div>
+            </div>
+        </div>
+
+        <div class="ethical-banner" id="ethicalBanner">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <strong>重要提示：</strong>如果你正在经历严重的情绪困扰或有伤害自己的想法，请立即拨打全国心理援助热线 <strong>400-161-9995</strong> 或前往最近的医院精神科/心理科寻求专业帮助。你并不孤单，有人愿意帮助你。
+        </div>
+
+        <div id="schoolFilter" style="display:none;"></div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+            <span style="font-size:13px;color:#166534;opacity:0.7;">分类筛选：</span>
+            <div class="favorites-tab" id="favoritesTab" onclick="toggleFavoritesView()" style="margin-left:auto;">
+                <i class="fa-solid fa-heart"></i> 我的收藏
+            </div>
+        </div>
+
+        <div id="semanticTip" style="margin-bottom:14px;font-size:13px;color:#15803d;display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> <span id="semanticTipText"></span></div>
+
+        <div class="kb-grid" id="kbGrid">
+            <div class="empty-tip">加载中...</div>
+        </div>
+
+        <div class="pagination" id="pagination" style="display:none;">
+            <button id="prevBtn" onclick="changePage(-1)">上一页</button>
+            <span id="pageInfo">第 1 页</span>
+            <button id="nextBtn" onclick="changePage(1)">下一页</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="detailModal" onclick="closeModal(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modalTitle">标题</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-meta" id="modalMeta"></div>
+                <div class="modal-summary" id="modalSummary"></div>
+                <div class="medical-disclaimer" id="medicalDisclaimer" style="display:none;">
+                    <i class="fa-solid fa-stethoscope"></i>
+                    <strong>谨遵医嘱：</strong>本条目为心理健康科普，不能替代专业医学诊断与治疗。如怀疑自己或身边的人患有相关疾病，请前往正规医院精神科/心理科就诊，任何诊断、用药及治疗方案务必谨遵医嘱。
+                </div>
+                <div class="modal-content" id="modalContent"></div>
+                <div class="modal-source" id="modalSource" style="display:none;"></div>
+                <div class="modal-articles" id="modalArticles" style="display:none;">
+                    <div class="article-list" id="articleList"></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid #f0fdf4;">
+                    <button class="tts-btn" id="ttsBtn" onclick="toggleTTS()">
+                        <i class="fa-solid fa-volume-high"></i> 朗读文章
+                    </button>
+                    <div class="tts-controls" id="ttsControls" style="display:none;">
+                        <button onclick="ttsPause()" id="ttsPauseBtn" title="暂停/继续"><i class="fa-solid fa-pause"></i></button>
+                        <button onclick="ttsStop()" title="停止"><i class="fa-solid fa-stop"></i></button>
+                        <div class="tts-progress"><div class="tts-progress-bar" id="ttsProgressBar"></div></div>
+                        <span class="tts-time" id="ttsTime">0:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 粒子背景系统（密集点阵 + 流星 + 闪烁星） =====
+        (function initParticles() {
+            const canvas = document.getElementById('particleCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let shootingStars = [];
+            let twinkleStars = [];
+            let w, h, dpr;
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                w = window.innerWidth; h = window.innerHeight;
+                canvas.width = w * dpr; canvas.height = h * dpr;
+                canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                initParticleArray();
+                initTwinkleStars();
+            }
+
+            function initParticleArray() {
+                particles = [];
+                const gap = 22;
+                const cols = Math.ceil(w / gap) + 1;
+                const rows = Math.ceil(h / gap) + 1;
+                for (let i = 0; i < cols; i++) {
+                    for (let j = 0; j < rows; j++) {
+                        const baseX = i * gap + (gap / 2);
+                        const baseY = j * gap + (gap / 2);
+                        if (Math.random() > 0.15) {
+                            particles.push({
+                                x: baseX + (Math.random() - 0.5) * 8,
+                                y: baseY + (Math.random() - 0.5) * 8,
+                                r: Math.random() * 0.8 + 0.3,
+                                alpha: Math.random() * 0.35 + 0.1,
+                                pulse: Math.random() * Math.PI * 2,
+                                pulseSpeed: 0.015 + Math.random() * 0.02,
+                                driftX: (Math.random() - 0.5) * 0.35,
+                                driftY: (Math.random() - 0.5) * 0.25
+                            });
+                        }
+                    }
+                }
+            }
+
+            function initTwinkleStars() {
+                twinkleStars = [];
+                const count = Math.floor((w * h) / 35000);
+                for (let i = 0; i < count; i++) {
+                    twinkleStars.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.8 + 1.2,
+                        alpha: 0,
+                        targetAlpha: Math.random() * 0.6 + 0.3,
+                        phase: 'in',
+                        speed: 0.008 + Math.random() * 0.015,
+                        progress: Math.random(),
+                        hasCross: Math.random() > 0.6,
+                        crossLen: Math.random() * 6 + 4
+                    });
+                }
+            }
+
+            function spawnShootingStar() {
+                if (shootingStars.length >= 3) return;
+                const fromTop = Math.random() > 0.3;
+                shootingStars.push({
+                    x: fromTop ? Math.random() * w : w + 20,
+                    y: fromTop ? -20 : Math.random() * h * 0.5,
+                    length: 80 + Math.random() * 120,
+                    speed: 6 + Math.random() * 8,
+                    angle: fromTop ? (Math.PI / 4 + Math.random() * 0.3) : (Math.PI / 2.5 + Math.random() * 0.25),
+                    alpha: 1,
+                    life: 0,
+                    maxLife: 0.6 + Math.random() * 0.5,
+                    thickness: 1 + Math.random() * 1.2
+                });
+            }
+
+            // 青绿色调
+            const C = { dot: [134,239,172], star: [160,245,190], tail: [134,239,172] };
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+
+                // 1. 普通点阵
+                for (const p of particles) {
+                    p.x += p.driftX; p.y += p.driftY;
+                    p.pulse += p.pulseSpeed;
+                    if (p.x < -5) p.x = w + 5; if (p.x > w + 5) p.x = -5;
+                    if (p.y < -5) p.y = h + 5; if (p.y > h + 5) p.y = -5;
+                    const a = p.alpha * (0.5 + 0.5 * Math.sin(p.pulse));
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${C.dot},${a})`; ctx.fill();
+                }
+
+                // 2. 闪烁星
+                for (const s of twinkleStars) {
+                    s.progress += s.speed;
+                    if (s.phase === 'in') {
+                        s.alpha = s.targetAlpha * easeInOut(s.progress);
+                        if (s.progress >= 1) { s.progress = 0; s.phase = 'out'; }
+                    } else {
+                        s.alpha = s.targetAlpha * (1 - easeInOut(s.progress));
+                        if (s.progress >= 1) {
+                            s.progress = 0; s.phase = 'in';
+                            s.targetAlpha = Math.random() * 0.6 + 0.3;
+                            if (Math.random() > 0.7) { s.x = Math.random() * w; s.y = Math.random() * h; }
+                        }
+                    }
+                    // 清晰星体（无雾状光晕）
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(200,255,220,${s.alpha})`; ctx.fill();
+                    // 十字光芒（清晰锐利）
+                    if (s.hasCross && s.alpha > 0.3) {
+                        ctx.strokeStyle = `rgba(180,245,200,${s.alpha * 0.7})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x - s.crossLen, s.y); ctx.lineTo(s.x + s.crossLen, s.y);
+                        ctx.moveTo(s.x, s.y - s.crossLen); ctx.lineTo(s.x, s.y + s.crossLen);
+                        ctx.stroke();
+                    }
+                }
+
+                // 3. 流星
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const ss = shootingStars[i];
+                    ss.life += 0.016;
+                    ss.x -= Math.cos(ss.angle) * ss.speed;
+                    ss.y += Math.sin(ss.angle) * ss.speed;
+                    const lifeRatio = ss.life / ss.maxLife;
+                    ss.alpha = lifeRatio < 0.7 ? 1 : 1 - ((lifeRatio - 0.7) / 0.3);
+                    const tailX = ss.x + Math.cos(ss.angle) * ss.length;
+                    const tailY = ss.y - Math.sin(ss.angle) * ss.length;
+                    const grad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+                    grad.addColorStop(0, `rgba(${C.star},${ss.alpha})`);
+                    grad.addColorStop(0.3, `rgba(${C.tail},${ss.alpha * 0.5})`);
+                    grad.addColorStop(1, `rgba(${C.tail},0)`);
+                    ctx.beginPath(); ctx.moveTo(ss.x, ss.y); ctx.lineTo(tailX, tailY);
+                    ctx.strokeStyle = grad; ctx.lineWidth = ss.thickness; ctx.lineCap = 'round';
+                    ctx.stroke();
+                    ctx.beginPath(); ctx.arc(ss.x, ss.y, ss.thickness * 0.8, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(200,255,220,${ss.alpha})`; ctx.fill();
+                    if (ss.life > ss.maxLife || ss.x < -50 || ss.y > h + 50 || ss.x > w + 50) {
+                        shootingStars.splice(i, 1);
+                    }
+                }
+
+                if (Math.random() < 0.012) spawnShootingStar();
+                requestAnimationFrame(draw);
+            }
+
+            function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!prefersReducedMotion) {
+                resize();
+                window.addEventListener('resize', resize);
+                draw();
+            }
+        })();
+
+        const API_BASE = window.location.origin;
+        function getAuthHeaders() {
+            const token = sessionStorage.getItem('token') || localStorage.getItem('token') || '';
+            return token ? { 'Authorization': `Bearer ${token}` } : {};
+        }
+        let currentCategory = '';
+        let currentSchool = '';
+        let currentOffset = 0;
+        let currentTotal = 0;
+        const LIMIT = 12;
+        function getLoginUserId() {
+            try {
+                const u = JSON.parse(localStorage.getItem('qingting_user') || 'null');
+                if (u && u.id) return parseInt(u.id) || 0;
+            } catch (e) {}
+            return 0;
+        }
+        let currentUserId = getLoginUserId();
+        let favoriteSet = new Set();
+        let isFavoritesView = false;
+        let dailyPickId = null;
+        // TTS 状态
+        let ttsAudio = null;
+        let ttsPlaying = false;
+        let ttsPaused = false;
+        let ttsSentences = [];
+        let ttsCurrentSentence = -1;
+        let ttsTimer = null;
+
+        // 统一搜索入口（所有搜索都经过这里，确保伦理检查一致）
+        function doSearch(offset = 0) {
+            const search = document.getElementById('searchInput').value.trim();
+            if (search) checkEthicalBanner(search);
+            else document.getElementById('ethicalBanner').classList.remove('active');
+            loadItems(offset);
+        }
+
+        async function loadItems(offset = 0) {
+            currentOffset = offset;
+            isFavoritesView = false;
+            document.getElementById('favoritesTab').classList.remove('active');
+            const search = document.getElementById('searchInput').value.trim();
+            const grid = document.getElementById('kbGrid');
+            grid.innerHTML = '<div class="empty-tip">加载中...</div>';
+            try {
+                let url = `${API_BASE}/coach/kb/items?limit=${LIMIT}&offset=${offset}&semantic=true`;
+                if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+                if (currentSchool) url += `&school=${encodeURIComponent(currentSchool)}`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                currentTotal = data.total || 0;
+                renderItems(data.items || [], data.semantic_count || 0);
+                renderPagination();
+            } catch (e) {
+                console.error('加载知识库失败', e);
+                grid.innerHTML = '<div class="empty-tip">加载失败，请稍后重试</div>';
+            }
+        }
+
+        // ===== 收藏功能 =====
+        async function toggleFavorite(kbId, btn) {
+            if (!currentUserId) {
+                showToast('请先登录后再收藏', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/favorite`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                    body: JSON.stringify({ user_id: currentUserId, kb_id: kbId }),
+                });
+                const data = await res.json();
+                if (data.favorited) {
+                    favoriteSet.add(kbId);
+                    btn.classList.add('favorited');
+                    btn.innerHTML = '<i class="fa-solid fa-heart"></i>';
+                    btn.title = '取消收藏';
+                    showToast('已收藏', 'info');
+                } else {
+                    favoriteSet.delete(kbId);
+                    btn.classList.remove('favorited');
+                    btn.innerHTML = '<i class="fa-regular fa-heart"></i>';
+                    btn.title = '收藏';
+                    showToast('已取消收藏', 'info');
+                }
+            } catch (e) {
+                console.error('收藏操作失败', e);
+                showToast('操作失败，请稍后重试', 'error');
+            }
+        }
+
+        async function loadFavoriteSet() {
+            if (!currentUserId) return;
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/favorites/${currentUserId}`, { headers: getAuthHeaders() });
+                const data = await res.json();
+                favoriteSet = new Set((data.items || []).map(item => item.id));
+            } catch (e) {
+                console.error('加载收藏列表失败', e);
+            }
+        }
+
+        async function toggleFavoritesView() {
+            if (!currentUserId) {
+                showToast('请先登录后再查看收藏', 'error');
+                return;
+            }
+            const tab = document.getElementById('favoritesTab');
+            isFavoritesView = !isFavoritesView;
+            if (isFavoritesView) {
+                tab.classList.add('active');
+                await loadFavorites();
+            } else {
+                tab.classList.remove('active');
+                currentCategory = '';
+                currentSchool = '';
+                currentOffset = 0;
+                // 同步更新所有重复的"全部"标签
+                document.querySelectorAll('#categoryTabs .category-tab').forEach(t => {
+                    if (t.dataset.category === '') {
+                        t.classList.add('active');
+                        t.style.background = 'linear-gradient(135deg, #22c55e, #10b981)';
+                        t.style.color = 'white';
+                    } else {
+                        t.classList.remove('active');
+                        t.style.background = 'rgba(255,255,255,0.7)';
+                        t.style.color = '#166534';
+                    }
+                });
+                loadItems(0);
+            }
+        }
+
+        async function loadFavorites() {
+            const grid = document.getElementById('kbGrid');
+            const pagination = document.getElementById('pagination');
+            grid.innerHTML = '<div class="empty-tip">加载中...</div>';
+            pagination.style.display = 'none';
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/favorites/${currentUserId}`, { headers: getAuthHeaders() });
+                const data = await res.json();
+                if (data.items && data.items.length) {
+                    renderItems(data.items, 0);
+                } else {
+                    grid.innerHTML = '<div class="empty-tip"><i class="fa-regular fa-heart" style="font-size:32px;display:block;margin-bottom:12px;opacity:0.4;"></i>还没有收藏的内容，去浏览知识库收藏吧~</div>';
+                }
+            } catch (e) {
+                console.error('加载收藏失败', e);
+                grid.innerHTML = '<div class="empty-tip">加载失败，请稍后重试</div>';
+            }
+        }
+
+        // ===== 每日一推 =====
+        async function loadDailyPick() {
+            try {
+                // 只拉一页数据（12条），从中随机选一条，避免全量拉取浪费
+                const res = await fetch(`${API_BASE}/coach/kb/items?limit=${LIMIT}&offset=0`);
+                const data = await res.json();
+                const items = data.items || [];
+                if (items.length === 0) return;
+                const today = new Date();
+                const dateStr = today.getFullYear() + '-' + (today.getMonth()+1) + '-' + today.getDate();
+                let seed = 0;
+                for (let i = 0; i < dateStr.length; i++) {
+                    seed = ((seed << 5) - seed) + dateStr.charCodeAt(i);
+                    seed = seed & seed;
+                }
+                const idx = Math.abs(seed) % items.length;
+                const pick = items[idx];
+                dailyPickId = pick.id;
+                document.getElementById('dailyPickTitle').textContent = pick.title;
+                document.getElementById('dailyPickSummary').textContent = pick.brief || pick.summary || pick.content || '';
+                document.getElementById('dailyPickSource').innerHTML = '<i class="fa-solid fa-quote-left" style="margin-right:4px;opacity:0.5;"></i> ' + (pick.source || '');
+                document.getElementById('dailyPick').classList.add('visible');
+                document.getElementById('dailyPickCard').dataset.kbId = pick.id;
+            } catch (e) {
+                console.error('加载每日推荐失败', e);
+            }
+        }
+
+        function openModalFromDaily(el) {
+            const kbId = parseInt(el.dataset.kbId);
+            if (kbId) openModal(kbId);
+        }
+
+        // ===== TTS 朗读 =====
+        async function toggleTTS() {
+            const btn = document.getElementById('ttsBtn');
+            const controls = document.getElementById('ttsControls');
+            if (ttsPlaying || ttsPaused) {
+                ttsStop();
+                return;
+            }
+            const content = document.getElementById('modalContent').textContent;
+            const summary = document.getElementById('modalSummary').textContent;
+            const title = document.getElementById('modalTitle').textContent;
+            if (!content && !summary) {
+                showToast('没有可朗读的文本内容', 'error');
+                return;
+            }
+            const text = (title + '。' + (summary ? summary + '。' : '') + content).substring(0, 2000);
+            if (!text.trim()) {
+                showToast('没有可朗读的文本内容', 'error');
+                return;
+            }
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 生成语音中...';
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/coach/tts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text, voice: 'longanyang' }),
+                });
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        sessionStorage.clear();
+                        localStorage.removeItem('qingting_user');
+                        window.location.href = '/login.html';
+                        throw new Error('登录已过期，请重新登录');
+                    }
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.detail || 'TTS 请求失败');
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                ttsAudio = new Audio(url);
+                ttsAudio.onended = () => { ttsStop(); };
+                ttsAudio.onplay = () => {
+                    ttsPlaying = true;
+                    ttsPaused = false;
+                    btn.classList.add('playing');
+                    controls.style.display = 'flex';
+                    updateTTSProgress();
+                };
+                ttsAudio.onpause = () => { ttsPaused = true; };
+                ttsAudio.play();
+                // 分句用于高亮（改用 data-sentence 包装方式，避免 innerHTML 污染）
+                ttsSentences = []; // 先清空，由 prepareSentenceSpans 重建
+                ttsCurrentSentence = -1;
+                prepareSentenceSpans();
+                highlightSentence(0);
+            } catch (e) {
+                console.error('TTS 失败', e);
+                showToast('语音生成失败: ' + e.message, 'error');
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> 朗读文章';
+                btn.disabled = false;
+            }
+        }
+
+        function ttsPause() {
+            if (!ttsAudio) return;
+            const btn = document.getElementById('ttsPauseBtn');
+            if (ttsPaused) {
+                ttsAudio.play();
+                ttsPaused = false;
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+            } else {
+                ttsAudio.pause();
+                ttsPaused = true;
+                btn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            }
+        }
+
+        function ttsStop() {
+            if (ttsTimer) { clearInterval(ttsTimer); ttsTimer = null; }
+            if (ttsAudio) {
+                ttsAudio.pause();
+                ttsAudio = null;
+            }
+            ttsPlaying = false;
+            ttsPaused = false;
+            const btn = document.getElementById('ttsBtn');
+            btn.classList.remove('playing');
+            document.getElementById('ttsControls').style.display = 'none';
+            document.getElementById('ttsProgressBar').style.width = '0%';
+            document.getElementById('ttsTime').textContent = '0:00';
+            document.getElementById('ttsPauseBtn').innerHTML = '<i class="fa-solid fa-pause"></i>';
+            clearSentenceHighlight();
+        }
+
+        function updateTTSProgress() {
+            if (ttsTimer) clearInterval(ttsTimer);
+            ttsTimer = setInterval(() => {
+                if (!ttsAudio || !ttsAudio.duration) return;
+                const pct = (ttsAudio.currentTime / ttsAudio.duration) * 100;
+                document.getElementById('ttsProgressBar').style.width = pct + '%';
+                const mins = Math.floor(ttsAudio.currentTime / 60);
+                const secs = Math.floor(ttsAudio.currentTime % 60);
+                document.getElementById('ttsTime').textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
+                // 高亮当前句子
+                const total = ttsSentences.length;
+                if (total > 0) {
+                    const sentenceIdx = Math.floor((ttsAudio.currentTime / ttsAudio.duration) * total);
+                    if (sentenceIdx !== ttsCurrentSentence && sentenceIdx < total) {
+                        highlightSentence(sentenceIdx);
+                    }
+                }
+            }, 200);
+        }
+
+        // ===== TTS 句子高亮（data-sentence 方案，避免 innerHTML 污染） =====
+        function prepareSentenceSpans() {
+            const el = document.getElementById('modalContent');
+            if (!el) return;
+            let html = el.textContent || '';
+            // 按句号/问号/感叹号/换行分割，每句包上可追踪的 span
+            const parts = html.split(/([。！？\n])/);
+            let wrapped = '';
+            parts.forEach((p, i) => {
+                if (/[。！？\n]/.test(p)) {
+                    wrapped += p;
+                } else if (p.trim()) {
+                    wrapped += `<span data-sentence="${ttsSentences.length}" class="tts-sentence">${escapeHtml(p)}</span>`;
+                    ttsSentences.push(p);
+                } else {
+                    wrapped += p;
+                }
+            });
+            el.innerHTML = wrapped;
+        }
+
+        function highlightSentence(idx) {
+            if (idx < 0 || idx >= ttsSentences.length) return;
+            // 移除旧高亮
+            const prev = document.querySelector('.modal-content .sentence-highlight');
+            if (prev) prev.classList.remove('sentence-highlight');
+            ttsCurrentSentence = idx;
+            // 给当前句子加高亮类（只匹配第一个，避免重复）
+            const target = document.querySelector(`.modal-content [data-sentence="${idx}"]`);
+            if (target) target.classList.add('sentence-highlight');
+            // 自动滚动到可见区域
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function clearSentenceHighlight() {
+            document.querySelectorAll('.modal-content .sentence-highlight').forEach(el => {
+                el.classList.remove('sentence-highlight');
+            });
+            ttsCurrentSentence = -1;
+        }
+
+        function escapeRegExp(str) {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // ===== 阅读进度 =====
+        function saveReadingProgress(kbId) {
+            const scrollEl = document.querySelector('.modal-box');
+            if (!scrollEl) return;
+            const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+            if (maxScroll <= 0) return;
+            const pct = Math.round((scrollEl.scrollTop / maxScroll) * 100);
+            try {
+                const progress = JSON.parse(localStorage.getItem('kb_reading_progress') || '{}');
+                progress[kbId] = { percent: pct, time: Date.now() };
+                localStorage.setItem('kb_reading_progress', JSON.stringify(progress));
+            } catch (e) { /* ignore */ }
+        }
+
+        function loadReadingProgress(kbId) {
+            try {
+                const progress = JSON.parse(localStorage.getItem('kb_reading_progress') || '{}');
+                const data = progress[kbId];
+                if (data && data.percent > 0) {
+                    const scrollEl = document.querySelector('.modal-box');
+                    if (scrollEl) {
+                        const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+                        scrollEl.scrollTop = Math.round((data.percent / 100) * maxScroll);
+                    }
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function updateReadingProgressBar() {
+            const scrollEl = document.documentElement;
+            const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+            if (maxScroll <= 0) return;
+            const pct = Math.round((window.scrollY / maxScroll) * 100);
+            document.getElementById('readingProgressBar').style.width = pct + '%';
+        }
+
+        function renderItems(items, semanticCount = 0) {
+            const grid = document.getElementById('kbGrid');
+            const semanticTip = document.getElementById('semanticTip');
+            const semanticTipText = document.getElementById('semanticTipText');
+
+            if (semanticCount > 0) {
+                semanticTipText.textContent = `已为你语义召回 ${semanticCount} 条相关结果`;
+                semanticTip.style.display = 'block';
+            } else {
+                semanticTip.style.display = 'none';
+            }
+
+            if (!items.length) {
+                grid.innerHTML = `
+                    <div class="empty-tip">
+                        <div>未找到相关内容，换个关键词试试~</div>
+                        <div style="margin-top:12px;font-size:13px;">你可以尝试：失眠、焦虑、拖延、社交恐惧、失恋、宿舍关系</div>
+                        <button id="feedbackBtn" onclick="openFeedbackDialog()" style="margin-top:18px;padding:10px 22px;background:linear-gradient(135deg,#22c55e,#10b981);color:white;border:none;border-radius:20px;cursor:pointer;font-size:14px;font-weight:500;box-shadow:0 4px 12px rgba(34,197,94,0.3);transition:0.2s;">
+                            <i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i> 没找到想要的？反馈给辅导员
+                        </button>
+                    </div>`;
+                return;
+            }
+            grid.innerHTML = items.map((item, idx) => {
+                const schoolTagsHtml = (item.school_tags && item.school_tags.length)
+                    ? `<div class="school-tags">${item.school_tags.map(t => `<span class="school-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+                    : '';
+                const isFav = favoriteSet.has(item.id);
+                return `
+                <div class="kb-card" onclick="openModal(${item.id})" style="transition-delay:${idx * 0.06}s;">
+                    <div class="kb-card-header">
+                        <div class="kb-icon"><i class="fa-solid fa-book-open"></i></div>
+                        <div class="kb-category-tag">${escapeHtml(item.category)}</div>
+                        <button class="favorite-btn ${isFav ? 'favorited' : ''}" onclick="event.stopPropagation();toggleFavorite(${item.id}, this)" title="${isFav ? '取消收藏' : '收藏'}">
+                            ${isFav ? '<i class="fa-solid fa-heart"></i>' : '<i class="fa-regular fa-heart"></i>'}
+                        </button>
+                        <span style="font-size:10px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:10px;margin-left:auto;font-weight:500;">知识库</span>
+                    </div>
+                    <div class="kb-title">${escapeHtml(item.title)}</div>
+                    <div class="kb-summary">${escapeHtml(item.brief || item.content || '')}</div>
+                    ${schoolTagsHtml}
+                    <div class="kb-source">
+                        <i class="fa-solid fa-quote-left" style="margin-right:6px;opacity:0.5;"></i>
+                        ${escapeHtml(item.source || '')}
+                    </div>
+                </div>
+            `}).join('');
+                // 触发卡片 stagger 入场动画
+                requestAnimationFrame(() => {
+                    grid.querySelectorAll('.kb-card').forEach((card, i) => {
+                        setTimeout(() => card.classList.add('visible'), i * 50);
+                    });
+                });
+        }
+
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const currentPage = Math.floor(currentOffset / LIMIT) + 1;
+            const totalPages = Math.ceil(currentTotal / LIMIT) || 1;
+            pageInfo.textContent = `第 ${currentPage} / ${totalPages} 页（共 ${currentTotal} 条）`;
+            prevBtn.disabled = currentOffset <= 0;
+            nextBtn.disabled = currentOffset + LIMIT >= currentTotal;
+            pagination.style.display = totalPages > 1 ? 'flex' : 'none';
+        }
+
+        function changePage(dir) {
+            const newOffset = currentOffset + dir * LIMIT;
+            if (newOffset < 0 || newOffset >= currentTotal) return;
+            loadItems(newOffset);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function openModal(itemId) {
+            try {
+                // 先重置模态框滚动位置
+                const modalBox = document.querySelector('.modal-box');
+                if (modalBox) modalBox.scrollTop = 0;
+                // 停止之前的TTS
+                if (ttsPlaying || ttsPaused) ttsStop();
+
+                const [itemRes, relatedRes] = await Promise.all([
+                    fetch(`${API_BASE}/coach/kb/item/${itemId}`),
+                    fetch(`${API_BASE}/coach/kb/related/${itemId}?limit=5`),
+                ]);
+                const item = await itemRes.json();
+                const relatedData = await relatedRes.json();
+                document.getElementById('modalTitle').textContent = item.title;
+
+                // 构建流派标签HTML
+                const schoolMetaHtml = (item.school_tags && item.school_tags.length)
+                    ? `<div class="school-tags" style="margin-top:8px;">${item.school_tags.map(t => `<span class="school-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+                    : '';
+
+                document.getElementById('modalMeta').innerHTML = `
+                    <div class="kb-category-tag">${escapeHtml(item.category)}</div>
+                    ${item.subcategory ? `<div class="kb-category-tag">${escapeHtml(item.subcategory)}</div>` : ''}
+                    <span style="font-size:11px;background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:12px;font-weight:500;margin-left:4px;">专属知识库</span>
+                    ${schoolMetaHtml}
+                `;
+                document.getElementById('modalSummary').textContent = item.summary || '';
+
+                // 心理疾病科普条目显示「谨遵医嘱」提示
+                const disclaimerEl = document.getElementById('medicalDisclaimer');
+                if (item.category === '心理疾病科普' || (item.content || '').includes('谨遵医嘱')) {
+                    disclaimerEl.style.display = 'block';
+                } else {
+                    disclaimerEl.style.display = 'none';
+                }
+
+                const articles = item.related_articles || [];
+                const modalArticles = document.getElementById('modalArticles');
+                const articleList = document.getElementById('articleList');
+                let html = '';
+                const sourceText = (item.source || '').trim();
+                if (sourceText || articles.length > 0) {
+                    html += `<div class="modal-articles-title"><i class="fa-solid fa-book-open-reader"></i> 参考来源与延伸阅读</div>`;
+                    // 第一行：参考来源（书籍文献）
+                    if (sourceText) {
+                        html += `<div class="merged-source">${escapeHtml(sourceText)}</div>`;
+                    }
+                    // 第二行起：参考文献（可点击链接）
+                    if (articles.length > 0) {
+                        html += `<div class="articles-compact" style="${sourceText ? 'margin-top:8px;' : ''}">`;
+                        html += articles.map((article, idx) => `
+                            <a class="article-item-compact" href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer">
+                                <span class="article-num">[${idx + 1}]</span>
+                                <span class="article-title-compact">${escapeHtml(article.title)}</span>
+                                ${article.source_org ? `<span class="article-source">${escapeHtml(article.source_org)}</span>` : ''}
+                                <i class="fa-solid fa-arrow-up-right-from-square article-ext"></i>
+                            </a>
+                        `).join('');
+                        html += `</div>`;
+                    }
+                    html += `<div style="font-size:11px;color:#64748b;margin-top:8px;opacity:0.75;"><i class="fa-solid fa-shield-halved" style="margin-right:4px;"></i>内容源自青听专属心理学知识库，已过滤非正规网络心理内容</div>`;
+                }
+                const relatedItems = relatedData.items || [];
+                if (relatedItems.length > 0) {
+                    html += `<div class="modal-articles-title" style="margin-top:18px;"><i class="fa-solid fa-layer-group"></i> 相关推荐</div>`;
+                    html += relatedItems.map(r => `
+                        <div class="article-item" style="cursor:pointer;" onclick="openModal(${r.id}); event.stopPropagation();">
+                            <div class="article-title">${escapeHtml(r.title)}</div>
+                            <div class="article-meta">${escapeHtml(r.category)}${r.subcategory ? ' · ' + escapeHtml(r.subcategory) : ''}</div>
+                        </div>
+                    `).join('');
+                }
+                if (html) {
+                    articleList.innerHTML = html;
+                    modalArticles.style.display = 'block';
+                } else {
+                    articleList.innerHTML = '';
+                    modalArticles.style.display = 'none';
+                }
+
+                document.getElementById('detailModal').classList.add('active');
+
+                // 加载阅读进度
+                setTimeout(() => loadReadingProgress(itemId), 200);
+
+                // 监听滚动以保存阅读进度
+                const scrollEl = document.querySelector('.modal-box');
+                if (scrollEl) {
+                    const scrollHandler = () => saveReadingProgress(itemId);
+                    scrollEl.addEventListener('scroll', scrollHandler);
+                    // 清理旧监听器
+                    scrollEl._scrollHandler && scrollEl.removeEventListener('scroll', scrollEl._scrollHandler);
+                    scrollEl._scrollHandler = scrollHandler;
+                }
+
+                // 存储当前 itemId 供关闭时保存
+                document.getElementById('detailModal').dataset.currentKbId = itemId;
+            } catch (e) {
+                console.error('加载详情失败', e);
+                showToast('加载详情失败，请稍后重试', 'error');
+            }
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== document.getElementById('detailModal')) return;
+            // 保存阅读进度
+            const kbId = document.getElementById('detailModal').dataset.currentKbId;
+            if (kbId) saveReadingProgress(parseInt(kbId));
+            // 停止TTS
+            if (ttsPlaying || ttsPaused) ttsStop();
+            document.getElementById('detailModal').classList.remove('active');
+            // 恢复焦点到触发元素
+            const triggerEl = document.activeElement;
+            if (triggerEl && triggerEl.closest('.kb-card')) triggerEl.focus();
+        }
+
+        // ESC 键关闭弹窗
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('detailModal');
+                if (modal && modal.classList.contains('active')) {
+                    closeModal({ target: modal });
+                }
+                // 同时关闭反馈弹窗
+                const fbOverlay = document.querySelector('[data-fb-overlay]');
+                if (fbOverlay) fbOverlay.remove();
+            }
+        });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        document.getElementById('searchInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doSearch(0);
+        });
+
+        // 猜你想问快捷标签（30+ 常见情绪/生活关键词，每个都对应本地知识库内容）
+        const QUICK_TAGS = [
+            '失眠', '焦虑', '拖延', '社交恐惧', '失恋', '宿舍关系', '家庭压力', '情绪起伏',
+            '心情不好', '深度连接', '考试周', '找到想做的事', '负面情绪', '建立自信',
+            '和朋友吵架', '睡前胡思乱想', '低落恢复', '坚持习惯', '拒绝别人',
+            '担心未来', '易怒发火', '注意力不集中', '什么都没意思', '室友作息',
+            '和父母吵架', '完美主义', '分手', '接受不完美', '被拒绝',
+            '不自信', '迷茫', '压力', '考试焦虑', '睡眠', '自卑'
+        ];
+        async function initQuickTags() {
+            // 先校验标签是否有对应知识库内容，搜不到的不展示
+            let tags = QUICK_TAGS;
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/check-tags`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tags: QUICK_TAGS }),
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.valid_tags) && data.valid_tags.length) {
+                        tags = data.valid_tags;
+                    }
+                }
+            } catch (e) {
+                console.error('校验快捷标签失败，展示全部标签', e);
+            }
+
+            // 同时加载分类标签，合并到流动行中
+            let categories = [];
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/categories`);
+                const data = await res.json();
+                categories = data.categories || [];
+            } catch (e) { /* 分类加载失败不影响 */ }
+
+            // 合并所有标签：关键词标签 + 分类标签（分类加前缀区分）
+            const allItems = [
+                ...tags.map(t => ({ text: t, type: 'keyword' })),
+                ...categories.map(c => ({ text: c, type: 'category' }))
+            ];
+
+            // 打乱顺序让混合更自然，再分成三组
+            const shuffled = allItems.sort(() => Math.random() - 0.5);
+            const row1Items = shuffled.filter((_, i) => i % 3 === 0);
+            const row2Items = shuffled.filter((_, i) => i % 3 === 1);
+            const row3Items = shuffled.filter((_, i) => i % 3 === 2);
+
+            // 创建标签元素
+            function createTag(item) {
+                const btn = document.createElement('span');
+                btn.className = item.type === 'category' ? 'quick-tag cat-tag' : 'quick-tag';
+                btn.textContent = item.text;
+                if (item.type === 'category') {
+                    btn.style.cssText = 'padding:6px 16px;border-radius:16px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);border:1px solid #86efac;color:#166534;font-size:13px;cursor:pointer;transition:0.25s;white-space:nowrap;font-weight:500;';
+                    btn.onmouseover = () => btn.style.background = 'linear-gradient(135deg,#22c55e,#10b981)';
+                    btn.onmouseover = () => { btn.style.background = 'linear-gradient(135deg,#22c55e,#10b981)'; btn.style.color = '#fff'; };
+                    btn.onmouseout = () => { btn.style.background = 'linear-gradient(135deg,#dcfce7,#bbf7d0)'; btn.style.color = '#166534'; };
+                    btn.onclick = () => {
+                        currentCategory = item.text;
+                        document.getElementById('searchInput').value = '';
+                        doSearch(0);
+                    };
+                } else {
+                    btn.style.cssText = 'padding:6px 14px;border-radius:16px;background:rgba(255,255,255,0.7);border:1px solid #bbf7d0;color:#166534;font-size:13px;cursor:pointer;transition:0.2s;white-space:nowrap;';
+                    btn.onmouseover = () => btn.style.background = '#dcfce7';
+                    btn.onmouseout = () => btn.style.background = 'rgba(255,255,255,0.7)';
+                    btn.onclick = () => {
+                        document.getElementById('searchInput').value = item.text;
+                        currentCategory = '';
+                        doSearch(0);
+                    };
+                }
+                return btn;
+            }
+
+            // 填充每一行（复制两份实现无缝循环）
+            function fillRow(rowId, itemList) {
+                const track = document.getElementById(rowId);
+                track.innerHTML = '';
+                for (let i = 0; i < 2; i++) {
+                    itemList.forEach(item => {
+                        track.appendChild(createTag(item));
+                    });
+                }
+            }
+
+            fillRow('marqueeRow1', row1Items);
+            fillRow('marqueeRow2', row2Items);
+            fillRow('marqueeRow3', row3Items);
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:12px;background:' + (type === 'error' ? '#fee2e2;color:#991b1b;' : '#dcfce7;color:#166534;') + 'box-shadow:0 4px 12px rgba(0,0,0,0.1);z-index:1000;font-size:14px;';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // 加载流派标签统计并渲染筛选器
+        async function loadSchoolTags() {
+            try {
+                const res = await fetch(`${API_BASE}/coach/kb/school-tags`);
+                const data = await res.json();
+                const container = document.getElementById('schoolFilter');
+                const distribution = data.school_distribution || {};
+                // 只显示有内容的流派（>=1 条），避免显示「0 条」流派造成误点
+                const schools = Object.keys(distribution).filter(k => distribution[k] > 0);
+                if (schools.length > 0) {
+                    container.style.display = 'flex';
+                    schools.forEach(school => {
+                        const chip = document.createElement('span');
+                        chip.className = 'school-filter-chip';
+                        chip.textContent = school; // 不展示条目数量
+                        chip.dataset.school = school;
+                        chip.onclick = () => {
+                            // 切换激活状态
+                            const isActive = chip.classList.contains('active');
+                            container.querySelectorAll('.school-filter-chip').forEach(c => c.classList.remove('active'));
+                            if (!isActive) {
+                                chip.classList.add('active');
+                                // 改为服务端流派筛选：永远能返回真实结果（不再前端过滤出 0 条）
+                                currentSchool = school;
+                                currentOffset = 0;
+                                loadItems(0);
+                            } else {
+                                currentSchool = '';
+                                loadItems(0); // 取消过滤，重新加载
+                            }
+                        };
+                        container.appendChild(chip);
+                    });
+                }
+            } catch (e) {
+                console.error('加载流派标签失败', e);
+            }
+        }
+
+        // 清除流派筛选
+        function clearSchoolFilter() {
+            const container = document.getElementById('schoolFilter');
+            container.querySelectorAll('.school-filter-chip').forEach(c => c.classList.remove('active'));
+            currentSchool = '';
+            loadItems(0);
+        }
+
+        // 反馈给辅导员（当搜索不到想要的内容时）
+        function openFeedbackDialog() {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:2000;';
+            const search = document.getElementById('searchInput').value.trim();
+            overlay.innerHTML = `
+                <div onclick="event.stopPropagation()" style="background:white;border-radius:18px;padding:28px 32px;width:90%;max-width:480px;box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+                    <h3 style="margin:0 0 12px 0;color:#14532d;font-size:18px;display:flex;align-items:center;gap:8px;">
+                        <i class="fa-solid fa-paper-plane" style="color:#22c55e;"></i>
+                        反馈给辅导员
+                    </h3>
+                    <p style="margin:0 0 18px 0;font-size:13px;color:#166534;opacity:0.7;">把你想要的关键词告诉我们，辅导员会尽快丰富本地知识库。</p>
+                    <label style="display:block;font-size:13px;color:#14532d;margin-bottom:6px;font-weight:500;">搜索的关键词 <span style="color:#dc2626;">*</span></label>
+                    <input id="fbQuery" type="text" value="${escapeHtml(search)}" maxlength="200"
+                        placeholder="如：缓解焦虑、克服社恐、如何处理分手"
+                        style="width:100%;padding:10px 14px;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;outline:none;box-sizing:border-box;" />
+                    <label style="display:block;font-size:13px;color:#14532d;margin:14px 0 6px;font-weight:500;">补充说明（选填）</label>
+                    <textarea id="fbNote" maxlength="1000" rows="3"
+                        placeholder="例如：我希望了解具体的放松方法/某个理论/某个场景下的应对..."
+                        style="width:100%;padding:10px 14px;border:1px solid #bbf7d0;border-radius:10px;font-size:14px;outline:none;resize:vertical;box-sizing:border-box;"></textarea>
+                    <div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end;">
+                        <button onclick="this.closest('[data-fb-overlay]').remove()" style="padding:9px 20px;background:#f1f5f9;color:#475569;border:none;border-radius:18px;cursor:pointer;font-size:14px;">取消</button>
+                        <button id="fbSubmitBtn" onclick="submitFeedback()" style="padding:9px 22px;background:linear-gradient(135deg,#22c55e,#10b981);color:white;border:none;border-radius:18px;cursor:pointer;font-size:14px;font-weight:500;">
+                            <i class="fa-solid fa-paper-plane" style="margin-right:5px;"></i> 提交反馈
+                        </button>
+                    </div>
+                </div>
+            `;
+            overlay.setAttribute('data-fb-overlay', '1');
+            overlay.addEventListener('click', e => {
+                if (e.target === overlay) overlay.remove();
+            });
+            document.body.appendChild(overlay);
+            setTimeout(() => document.getElementById('fbQuery').focus(), 100);
+        }
+
+        async function submitFeedback() {
+            const query = document.getElementById('fbQuery').value.trim();
+            const note = document.getElementById('fbNote').value.trim();
+            if (!query) {
+                showToast('请填写你搜索的关键词', 'error');
+                return;
+            }
+            const btn = document.getElementById('fbSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:5px;"></i> 提交中...';
+            try {
+                const userId = getLoginUserId() || null;
+                const res = await fetch(`${API_BASE}/coach/kb/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        query: query,
+                        category_filter: currentCategory || '',
+                        school_filter: currentSchool || '',
+                        note: note,
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('已收到反馈，辅导员会尽快丰富相关知识库', 'info');
+                    document.querySelector('[data-fb-overlay]')?.remove();
+                } else {
+                    showToast('提交失败：' + (data.detail || '请稍后重试'), 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right:5px;"></i> 提交反馈';
+                }
+            } catch (e) {
+                showToast('网络错误：' + e.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane" style="margin-right:5px;"></i> 提交反馈';
+            }
+        }
+
+        // 检查是否需要显示伦理安全横幅（根据搜索关键词）
+        function checkEthicalBanner(keyword) {
+            const severeKeywords = ['自杀', '自残', '自伤', '想死', '不想活', '结束生命', '跳楼', '割腕', '服毒',
+                '精神分裂', '妄想', '幻觉', '幻听', '幻视', '躁狂', '双相', '重度抑郁', '重度抑郁症',
+                '药物依赖', '毒品', '酗酒', '酒精依赖', '神经性厌食', '暴食症', '精神病', '精神失常'];
+            const banner = document.getElementById('ethicalBanner');
+            if (severeKeywords.some(kw => keyword.includes(kw))) {
+                banner.classList.add('active');
+            } else {
+                banner.classList.remove('active');
+            }
+        }
+
+        // 监听搜索输入，实时检查伦理关键词
+        document.getElementById('searchInput').addEventListener('input', e => {
+            const val = e.target.value.trim();
+            if (val) checkEthicalBanner(val);
+            else document.getElementById('ethicalBanner').classList.remove('active');
+        });
+
+        // 分类已合并到猜你想问流动标签中（initQuickTags 内加载），无需单独渲染
+        // loadCategories();  // 已废弃，分类标签由 initQuickTags 统一管理
+        // loadSchoolTags();  // 已隐藏，流派标签不再单独展示
+        initQuickTags();
+        loadItems(0);
+        loadDailyPick();
+        loadFavoriteSet();
+
+        // 页面滚动阅读进度条
+        window.addEventListener('scroll', updateReadingProgressBar);
+
+        // 如果 URL 带有 ?id=xxx 或 ?article=xxx，自动打开对应心理锦囊详情
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoOpenId = urlParams.get('id') || urlParams.get('article');
+        if (autoOpenId && /^\d+$/.test(autoOpenId)) {
+            setTimeout(() => openModal(parseInt(autoOpenId, 10)), 300);
+        }
+    </script>
+
+    <!-- Prism Grid 鼠标交互网格（与主页一致） -->
+    <script>
+    (function initPrismGrid() {
+        const canvas = document.getElementById('prismGrid');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let w, h, dpr;
+        let mouseX = -1000, mouseY = -1000;
+        let cells = [];
+        const palette = [
+            [22,101,52], [21,128,61], [5,150,105],
+            [22,163,74], [16,185,129], [6,95,70],
+        ];
+        const CELL_SIZE = 45, FADE_DURATION = 500, GLOW_RADIUS = 140;
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = window.innerWidth; h = window.innerHeight;
+            canvas.width = w * dpr; canvas.height = h * dpr;
+            canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            buildGrid();
+        }
+
+        function buildGrid() {
+            cells = [];
+            const cols = Math.ceil(w / CELL_SIZE) + 1, rows = Math.ceil(h / CELL_SIZE) + 1;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    cells.push({
+                        x: c * CELL_SIZE, y: r * CELL_SIZE,
+                        alpha: 0,
+                        rgb: palette[Math.floor(Math.random() * palette.length)],
+                        fadeStart: 0,
+                        baseAlpha: Math.random() * 0.06 + 0.03
+                    });
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            const now = Date.now();
+            for (const cell of cells) {
+                const cx = cell.x + CELL_SIZE / 2, cy = cell.y + CELL_SIZE / 2;
+                const dx = mouseX - cx, dy = mouseY - cy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < GLOW_RADIUS) {
+                    const intensity = 1 - dist / GLOW_RADIUS;
+                    cell.alpha = Math.max(cell.alpha, intensity * 0.85);
+                    cell.fadeStart = now;
+                }
+                if (cell.alpha > 0 && now - cell.fadeStart > FADE_DURATION) {
+                    cell.alpha -= 0.04;
+                    if (cell.alpha < 0) cell.alpha = 0;
+                }
+
+                const totalAlpha = cell.alpha + cell.baseAlpha;
+                if (totalAlpha > 0.008) {
+                    const p = 1.5; const [r, g, b] = cell.rgb;
+                    if (cell.alpha > 0.08) {
+                        ctx.fillStyle = `rgba(${r},${g},${b},${(cell.alpha * 0.22).toFixed(3)})`;
+                        ctx.fillRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                        ctx.strokeStyle = `rgba(${r},${g},${b},${(cell.alpha * 0.45).toFixed(3)})`;
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                    } else {
+                        ctx.fillStyle = `rgba(${r},${g},${b},${(totalAlpha * 0.7).toFixed(3)})`;
+                        ctx.fillRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                    }
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+
+        document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+        document.addEventListener('mouseleave', () => { mouseX = -1000; mouseY = -1000; });
+        document.addEventListener('touchmove', (e) => { if (e.touches[0]) { mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; } }, { passive: true });
+        document.addEventListener('touchend', () => { mouseX = -1000; mouseY = -1000; });
+
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            resize(); window.addEventListener('resize', resize); draw();
+        }
+    })();
+    </script>
+</body>
+</html>

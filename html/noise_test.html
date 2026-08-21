@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白噪音测试</title>
+    <style>
+        body { font-family: sans-serif; background: #111; color: white; text-align: center; padding: 40px; }
+        button { padding: 12px 24px; margin: 6px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.15); color: white; font-size: 15px; cursor: pointer; }
+        button.playing { background: rgba(34,197,94,0.5); border-color: #22c55e; }
+        #status { margin-top: 20px; padding: 10px; font-size: 13px; color: #aaa; }
+    </style>
+</head>
+<body>
+    <h2>白噪音测试</h2>
+    <div>
+        <button onclick="testSound('rain', event)">雨声</button>
+        <button onclick="testSound('wind', event)">风声</button>
+        <button onclick="testSound('wave', event)">海浪声</button>
+        <button onclick="testSound('fire', event)">篝火声</button>
+        <button onclick="testSound('stream', event)">溪流声</button>
+        <button onclick="testSound('birds', event)">森林鸟鸣</button>
+        <button onclick="testSound('cricket', event)">夏夜虫鸣</button>
+        <button onclick="stopSound()" style="border-color:#ef4444;color:#ef4444;">停止</button>
+    </div>
+    <div id="status">点击按钮测试</div>
+
+    <script>
+        let audioCtx = null;
+        let masterGain = null;
+        let currentSound = null;
+        let currentType = null;
+
+        function log(msg) {
+            document.getElementById('status').textContent = msg;
+            console.log(msg);
+        }
+
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.8;
+            masterGain.connect(audioCtx.destination);
+            log('AudioContext created. State: ' + audioCtx.state);
+        }
+
+        function stopSound() {
+            if (currentSound) {
+                try {
+                    if (currentSound.source) currentSound.source.stop();
+                    if (currentSound.sources) currentSound.sources.forEach(s => { try { s.stop(); } catch(e){} });
+                    if (currentSound.lfo) { try { currentSound.lfo.stop(); } catch(e){} }
+                    if (currentSound.timer) clearInterval(currentSound.timer);
+                    if (currentSound.gain) { try { currentSound.gain.disconnect(); } catch(e){} }
+                } catch(e) {}
+                currentSound = null;
+            }
+            currentType = null;
+            document.querySelectorAll('button').forEach(b => b.classList.remove('playing'));
+            log('Stopped');
+        }
+
+        function playCricketLoop(ctx, dest) {
+            function chirp() {
+                if (!currentSound || currentType !== 'cricket') return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                osc.type = 'sawtooth';
+                const freq = 3000 + Math.random() * 1500;
+                osc.frequency.value = freq;
+                const flt = ctx.createBiquadFilter();
+                flt.type = 'bandpass';
+                flt.frequency.value = freq;
+                flt.Q.value = 5;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0, now);
+                g.gain.linearRampToValueAtTime(0.08, now + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(flt);
+                flt.connect(g);
+                g.connect(dest);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+            // 立即叫一声
+            chirp();
+            // 持续定时叫
+            currentSound.timer = setInterval(() => {
+                if (!currentSound || currentType !== 'cricket') return;
+                if (Math.random() < 0.4) chirp();
+            }, 500 + Math.random() * 1000);
+        }
+
+        function testSound(type, event) {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => log('Resumed'));
+            }
+
+            if (currentType === type) {
+                stopSound();
+                return;
+            }
+            stopSound();
+
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.7;
+            gain.connect(masterGain);
+            currentType = type;
+
+            try {
+                // 噪声类型
+                if (['rain','wave','wind','stream'].includes(type)) {
+                    const bufSize = audioCtx.sampleRate * 2;
+                    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < bufSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = buf; src.loop = true;
+                    const flt = audioCtx.createBiquadFilter();
+                    if (type === 'rain') { flt.type = 'lowpass'; flt.frequency.value = 3000; }
+                    else if (type === 'wave') { flt.type = 'lowpass'; flt.frequency.value = 1500; }
+                    else if (type === 'wind') { flt.type = 'bandpass'; flt.frequency.value = 2000; flt.Q.value = 0.5; }
+                    else { flt.type = 'bandpass'; flt.frequency.value = 800; flt.Q.value = 0.8; }
+                    src.connect(flt); flt.connect(gain); src.start();
+                    currentSound = { source: src, filter: flt, gain: gain };
+                }
+                // 篝火
+                else if (type === 'fire') {
+                    const o1 = audioCtx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 80;
+                    const o2 = audioCtx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 120;
+                    const flt = audioCtx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 400;
+                    o1.connect(flt); o2.connect(flt); flt.connect(gain);
+                    o1.start(); o2.start();
+                    currentSound = { sources: [o1, o2], filter: flt, gain: gain };
+                }
+                // 鸟鸣
+                else if (type === 'birds') {
+                    const bs = audioCtx.sampleRate * 2;
+                    const bf = audioCtx.createBuffer(1, bs, audioCtx.sampleRate);
+                    const bd = bf.getChannelData(0);
+                    for (let i = 0; i < bs; i++) bd[i] = Math.random() * 2 - 1;
+                    const fs = audioCtx.createBufferSource(); fs.buffer = bf; fs.loop = true;
+                    const ff = audioCtx.createBiquadFilter(); ff.type = 'bandpass'; ff.frequency.value = 600; ff.Q.value = 0.3;
+                    const fg = audioCtx.createGain(); fg.gain.value = 0.12;
+                    fs.connect(ff); ff.connect(fg); fg.connect(gain);
+                    fs.start();
+                    const timer = setInterval(() => {
+                        if (!currentSound || currentType !== 'birds') { clearInterval(timer); return; }
+                        if (Math.random() < 0.4) {
+                            const o = audioCtx.createOscillator(); o.type = 'sine';
+                            o.frequency.value = 1800 + Math.random() * 2500;
+                            const g = audioCtx.createGain();
+                            g.gain.linearRampToValueAtTime(0.06, audioCtx.currentTime + 0.02);
+                            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                            o.connect(g); g.connect(gain);
+                            o.start(); o.stop(audioCtx.currentTime + 0.35);
+                        }
+                    }, 1200);
+                    currentSound = { sources: [fs], timer: timer, gain: gain };
+                }
+                // 虫鸣
+                else if (type === 'cricket') {
+                    currentSound = { timer: null, gain: gain };
+                    playCricketLoop(audioCtx, gain);
+                }
+
+                document.querySelectorAll('button').forEach(b => b.classList.remove('playing'));
+                event.target.classList.add('playing');
+                log('Playing: ' + type);
+            } catch(e) {
+                log('Error: ' + e.message);
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>

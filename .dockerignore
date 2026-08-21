@@ -1,0 +1,58 @@
+# Python 缓存文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Git 仓库
+.git/
+.gitignore
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# 缓存和日志目录
+tts_cache/
+logs/
+
+# 环境变量文件
+.env
+.env.example
+
+# API 密钥配置
+api_key.conf
+
+# SSL 证书（通过挂载卷提供）
+nginx/ssl/
+
+# Node 模块
+node_modules/
+
+# IDE 和编辑器文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 测试文件
+test_*.py
+*_test.py
+test_*.txt
+test_*.json
+test_*.mp3
+test_*.pcm
+
+# 文档和临时文件
+*.md
+*.txt
+*.log
+*.mp3
+*.pcm
+
+# 其他
+backup/
+documents/

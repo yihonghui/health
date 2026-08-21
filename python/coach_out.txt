@@ -1,0 +1,24 @@
+[预置账号密码] 123456
+[青听] 账号初始化完成: 新建 0 个, 已存在跳过 11 个
+[成长教练] API Key: 已配置（1 个 Key，支持故障转移）
+[成长教练] 文本模型: qwen-flash
+[成长教练] 文本模型轮转: qwen-flash, qwen-turbo, qwen-plus
+[成长教练] 视觉模型: qwen-vl-max
+[成长教练] 嵌入模型: text-embedding-v2
+[RAG] 所有心理知识条目已有向量嵌入
+[RAG] 已确保 kb_article_links 表存在
+[成长教练] 预置10名学生教练账号+人格测试数据
+[RAG] 所有心理知识条目已有向量嵌入
+[study_main] API Key: 已配置（1 个 Key，支持故障转移）
+[study_main] 文本模型: qwen-flash
+[study_main] 文本模型轮转: qwen-flash, qwen-turbo, qwen-plus
+[study_main] 视觉模型: qwen-vl-max
+[study_main] 嵌入模型: text-embedding-v2
+[study_main] 数据库已有 11 名学生 + 145 门课程，跳过初始化
+[心灵伙伴] API Key: 已配置（1 个 Key，支持故障转移）
+[心灵伙伴] 文本模型: qwen-flash
+[心灵伙伴] 文本模型轮转: qwen-flash, qwen-turbo, qwen-plus
+[心灵伙伴] 视觉模型: qwen-vl-max
+[心灵伙伴] 嵌入模型: text-embedding-v2
+[拍照搜题] 视觉模型已加载: qwen-vl-max
+[TTS] 当前 CosyVoice 音色: longanrou_v3

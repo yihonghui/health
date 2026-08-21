@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青听 - AI拍照搜题</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // 跟随主页夜间模式（放在 head 顶部，防止亮色闪烁）
+        (function () {
+            try { if (localStorage.getItem('qingting_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+        })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0fdf4; color: #14532d;
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+        header {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(20,83,45,0.1);
+            padding: 15px 30px; display: flex; align-items: center; gap: 15px;
+            z-index: 10;
+        }
+        .back-btn {
+            color: #166534; font-size: 18px; cursor: pointer; transition: 0.3s;
+            text-decoration: none; display: flex; align-items: center;
+        }
+        .back-btn:hover { color: #22c55e; }
+        .page-title { font-size: 18px; font-weight: 700; color: #14532d; }
+        .page-title i { color: #22c55e; margin-right: 8px; }
+
+        .main-content {
+            flex: 1; max-width: 900px; width: 100%; margin: 30px auto; padding: 0 20px;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            background: white; border: 2px dashed #bbf7d0; border-radius: 24px;
+            padding: 40px 30px; text-align: center; cursor: pointer;
+            transition: all 0.3s; margin-bottom: 24px;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #22c55e; background: #f0fdf4;
+        }
+        .upload-zone i.upload-icon {
+            font-size: 48px; color: #22c55e; margin-bottom: 15px; display: block;
+        }
+        .upload-zone h3 { font-size: 20px; margin-bottom: 8px; }
+        .upload-zone p { font-size: 14px; color: #166534; opacity: 0.7; }
+        .upload-zone input[type="file"] { display: none; }
+
+        /* 图片预览 */
+        .preview-area {
+            display: none; margin-bottom: 24px; position: relative;
+        }
+        .preview-area.show { display: block; }
+        .preview-img {
+            max-width: 100%; max-height: 400px; border-radius: 16px;
+            border: 1px solid #bbf7d0; object-fit: contain; background: white;
+        }
+        .preview-actions {
+            display: flex; gap: 12px; margin-top: 15px; justify-content: center;
+        }
+        .preview-actions button {
+            padding: 10px 24px; border-radius: 50px; border: none;
+            font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .btn-reupload {
+            background: white; color: #166534; border: 1px solid #bbf7d0 !important;
+        }
+        .btn-reupload:hover { background: #f0fdf4; }
+        .btn-analyze {
+            background: linear-gradient(135deg, #22c55e, #10b981); color: white;
+        }
+        .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(34,197,94,0.4); }
+        .btn-analyze:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* 学科选择 */
+        .subject-bar {
+            display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .subject-tag {
+            padding: 8px 18px; border-radius: 20px; font-size: 13px;
+            background: white; border: 1px solid #bbf7d0; color: #15803d;
+            cursor: pointer; transition: 0.3s; font-weight: 500;
+        }
+        .subject-tag:hover { background: #dcfce7; }
+        .subject-tag.active {
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: white; border-color: transparent;
+        }
+
+        /* 解题结果 */
+        .result-area {
+            display: none; background: white; border-radius: 24px;
+            padding: 30px; box-shadow: 0 10px 30px rgba(20,83,45,0.08);
+            border: 1px solid rgba(255,255,255,0.6); line-height: 1.8;
+        }
+        .result-area.show { display: block; }
+        .result-header {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f0fdf4;
+        }
+        .result-header .icon-box {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 18px;
+        }
+        .result-header h3 { font-size: 18px; color: #14532d; }
+        .result-body {
+            font-size: 15px; color: #166534; white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .result-body .loading-text {
+            color: #166534; opacity: 0.6; font-style: italic;
+        }
+        .result-body .cursor-blink {
+            display: inline-block; width: 2px; height: 16px;
+            background: #22c55e; margin-left: 2px; vertical-align: middle;
+            animation: blink 0.8s infinite;
+        }
+        @keyframes blink { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
+
+        .error-box {
+            background: #fee2e2; color: #991b1b; padding: 20px;
+            border-radius: 16px; text-align: center; font-size: 14px;
+        }
+
+        /* 历史记录 */
+        .history-section {
+            margin-top: 32px;
+        }
+        .history-title {
+            font-size: 18px; font-weight: 700; color: #14532d;
+            margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+        }
+        .history-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .history-card {
+            background: white; border-radius: 18px; border: 1px solid #e2e8f0;
+            overflow: hidden; cursor: pointer; transition: all 0.25s;
+            position: relative;
+        }
+        .history-card:hover {
+            transform: translateY(-4px); box-shadow: 0 12px 24px rgba(20,83,45,0.1);
+            border-color: #86efac;
+        }
+        .history-img {
+            width: 100%; height: 140px; object-fit: cover;
+            background: #f0fdf4; border-bottom: 1px solid #f0fdf4;
+        }
+        .history-info {
+            padding: 14px;
+        }
+        .history-subject {
+            display: inline-block; padding: 3px 10px; border-radius: 10px;
+            background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .history-preview {
+            font-size: 13px; color: #166534; line-height: 1.5;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .history-time {
+            font-size: 11px; color: #94a3b8; margin-top: 8px;
+        }
+        .history-delete {
+            position: absolute; top: 8px; right: 8px;
+            width: 28px; height: 28px; border-radius: 50%;
+            background: rgba(255,255,255,0.9); color: #ef4444;
+            border: none; cursor: pointer; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 13px; opacity: 0; transition: opacity 0.2s;
+        }
+        .history-card:hover .history-delete { opacity: 1; }
+        .history-empty {
+            text-align: center; padding: 40px 20px; color: #94a3b8; font-size: 14px;
+            background: white; border-radius: 18px;
+        }
+        .history-detail-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+            display: none; align-items: center; justify-content: center;
+            z-index: 100; padding: 20px;
+        }
+        .history-detail-modal.active { display: flex; }
+        .history-detail-box {
+            background: white; border-radius: 24px; max-width: 720px;
+            width: 100%; max-height: 90vh; overflow-y: auto;
+            padding: 28px; position: relative;
+        }
+        .history-detail-img {
+            width: 100%; max-height: 300px; object-fit: contain;
+            border-radius: 16px; background: #f0fdf4; margin-bottom: 20px;
+        }
+        .history-detail-close {
+            position: absolute; top: 16px; right: 16px;
+            width: 36px; height: 36px; border-radius: 50%;
+            background: #f0fdf4; color: #166534; border: none;
+            cursor: pointer; font-size: 16px;
+        }
+
+        /* 隐藏的camera input */
+        #cameraInput { display: none; }
+
+        /* ===== 错题本面板 ===== */
+        .wrong-book-panel {
+            display: none; background: white; border-radius: 24px;
+            padding: 24px; box-shadow: 0 10px 30px rgba(20,83,45,0.08);
+            border: 1px solid rgba(255,255,255,0.6); margin-bottom: 24px;
+        }
+        .wrong-book-panel.show { display: block; }
+        .wrong-book-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .wrong-book-header h3 {
+            font-size: 18px; color: #14532d; display: flex; align-items: center; gap: 8px;
+        }
+        .wrong-book-header h3 i { color: #ef4444; }
+        .wrong-book-close {
+            width: 32px; height: 32px; border-radius: 50%; border: none;
+            background: #f0fdf4; color: #166534; cursor: pointer; font-size: 14px;
+        }
+        .wrong-book-filter {
+            display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .wrong-book-filter select, .wrong-book-filter input {
+            padding: 6px 12px; border-radius: 10px; border: 1px solid #bbf7d0;
+            font-size: 13px; color: #166534; background: white;
+        }
+        .wrong-book-list {
+            max-height: 400px; overflow-y: auto;
+        }
+        .wrong-book-item {
+            padding: 14px; border-radius: 14px; border: 1px solid #f0fdf4;
+            margin-bottom: 10px; transition: 0.2s;
+        }
+        .wrong-book-item:hover { background: #f0fdf4; }
+        .wrong-book-item-subject {
+            display: inline-block; padding: 2px 10px; border-radius: 8px;
+            background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .wrong-book-item-text {
+            font-size: 13px; color: #166534; line-height: 1.6;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; margin-bottom: 6px;
+        }
+        .wrong-book-item-meta {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 11px; color: #94a3b8;
+        }
+        .wrong-book-item-actions {
+            display: flex; gap: 6px;
+        }
+        .wrong-book-item-actions button {
+            padding: 3px 10px; border-radius: 8px; border: none; font-size: 11px; cursor: pointer;
+        }
+        .wrong-book-btn-review {
+            background: #dcfce7; color: #15803d;
+        }
+        .wrong-book-btn-delete {
+            background: #fee2e2; color: #dc2626;
+        }
+        .wrong-book-empty {
+            text-align: center; padding: 30px 20px; color: #94a3b8; font-size: 14px;
+        }
+
+        /* ===== 分步展示 ===== */
+        .step-panel {
+            border: 1px solid #e2e8f0; border-radius: 14px; margin-bottom: 12px;
+            overflow: hidden; transition: all 0.3s;
+        }
+        .step-panel.active { border-color: #86efac; }
+        .step-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 18px; cursor: pointer; background: #fafdfb;
+            transition: 0.2s;
+        }
+        .step-header:hover { background: #f0fdf4; }
+        .step-header-left {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .step-number {
+            width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; color: white; flex-shrink: 0;
+        }
+        .step-number.step-1 { background: linear-gradient(135deg, #22c55e, #10b981); }
+        .step-number.step-2 { background: linear-gradient(135deg, #22c55e, #10b981); }
+        .step-number.step-3 { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .step-number.step-4 { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .step-label {
+            font-size: 14px; font-weight: 600; color: #14532d;
+        }
+        .step-arrow {
+            transition: transform 0.3s; color: #94a3b8; font-size: 14px;
+        }
+        .step-panel.active .step-arrow { transform: rotate(180deg); }
+        .step-body {
+            max-height: 0; overflow: hidden; transition: max-height 0.4s ease;
+            padding: 0 18px;
+        }
+        .step-panel.active .step-body {
+            max-height: 3000px; padding: 0 18px 18px;
+        }
+        .step-content {
+            font-size: 14px; color: #166534; line-height: 1.8;
+            white-space: pre-wrap; word-wrap: break-word;
+        }
+        .step-content p { margin-bottom: 8px; }
+
+        /* ===== 加入错题本按钮 ===== */
+        .add-wrong-btn {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 20px; border-radius: 50px; border: 1px solid #fecaca;
+            background: white; color: #dc2626; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: 0.3s; margin-top: 16px;
+        }
+        .add-wrong-btn:hover {
+            background: #fef2f2; border-color: #f87171;
+            transform: translateY(-1px); box-shadow: 0 4px 12px rgba(239,68,68,0.2);
+        }
+        .add-wrong-btn:disabled {
+            opacity: 0.5; cursor: not-allowed; transform: none;
+        }
+
+        /* ===== 相似题目推荐 ===== */
+        .similar-section {
+            background: white; border-radius: 24px;
+            padding: 24px; box-shadow: 0 10px 30px rgba(20,83,45,0.08);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .similar-title {
+            font-size: 16px; font-weight: 700; color: #14532d;
+            margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+        }
+        .similar-title i { color: #f59e0b; }
+        .similar-hint {
+            font-size: 12px; color: #94a3b8; font-weight: 400;
+            margin-left: 8px;
+        }
+        .similar-list {
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .similar-item {
+            padding: 14px 16px; border-radius: 14px; border: 1px solid #e2e8f0;
+            cursor: pointer; transition: all 0.25s; background: #fafdfb;
+        }
+        .similar-item:hover {
+            border-color: #fcd34d; background: #fffbeb;
+            transform: translateX(4px); box-shadow: 0 4px 12px rgba(245,158,11,0.1);
+        }
+        .similar-item-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 6px;
+        }
+        .similar-item-subject {
+            display: inline-block; padding: 2px 10px; border-radius: 8px;
+            background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600;
+        }
+        .similar-item-time {
+            font-size: 11px; color: #94a3b8;
+        }
+        .similar-item-answer {
+            font-size: 13px; color: #166534; line-height: 1.6;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .similar-empty {
+            text-align: center; padding: 20px; color: #94a3b8; font-size: 13px;
+        }
+
+        /* ===== 批量处理 ===== */
+        .batch-panel {
+            background: white; border-radius: 24px;
+            padding: 24px; box-shadow: 0 10px 30px rgba(20,83,45,0.08);
+            border: 1px solid rgba(255,255,255,0.6); margin-bottom: 24px;
+        }
+        .batch-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px;
+        }
+        .batch-title {
+            font-size: 16px; font-weight: 700; color: #14532d;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .batch-title i { color: #22c55e; }
+        .batch-counter {
+            background: #dcfce7; color: #166534; padding: 2px 10px;
+            border-radius: 10px; font-size: 12px; font-weight: 600;
+        }
+        .batch-cancel-btn {
+            padding: 6px 16px; border-radius: 50px; border: 1px solid #fecaca;
+            background: white; color: #dc2626; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .batch-cancel-btn:hover {
+            background: #fee2e2; border-color: #f87171;
+        }
+        .batch-progress-bar {
+            width: 100%; height: 8px; background: #e2e8f0;
+            border-radius: 4px; overflow: hidden; margin-bottom: 16px;
+        }
+        .batch-progress-fill {
+            height: 100%; background: linear-gradient(90deg, #22c55e, #10b981);
+            border-radius: 4px; transition: width 0.3s ease; width: 0%;
+        }
+        .batch-list {
+            display: flex; flex-direction: column; gap: 10px;
+            max-height: 300px; overflow-y: auto;
+        }
+        .batch-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 14px; border-radius: 12px; border: 1px solid #e2e8f0;
+            background: #fafdfb; transition: all 0.2s;
+        }
+        .batch-item.processing {
+            border-color: #86efac; background: #f0fdf4;
+        }
+        .batch-item.completed {
+            border-color: #86efac; background: #f0fdf4;
+        }
+        .batch-item.error {
+            border-color: #fca5a5; background: #fef2f2;
+        }
+        .batch-item-icon {
+            width: 36px; height: 36px; border-radius: 8px;
+            object-fit: cover; background: #f0fdf4; flex-shrink: 0;
+        }
+        .batch-item-info {
+            flex: 1; min-width: 0;
+        }
+        .batch-item-name {
+            font-size: 13px; color: #14532d; font-weight: 500;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .batch-item-status {
+            font-size: 11px; color: #94a3b8; margin-top: 2px;
+        }
+        .batch-item-status.processing { color: #16a34a; }
+        .batch-item-status.completed { color: #16a34a; }
+        .batch-item-status.error { color: #dc2626; }
+        .batch-item-action {
+            flex-shrink: 0;
+        }
+        .batch-item-action button {
+            padding: 4px 10px; border-radius: 6px; border: none;
+            font-size: 11px; cursor: pointer; font-weight: 500;
+        }
+        .btn-batch-view { background: #dcfce7; color: #15803d; }
+        .btn-batch-view:hover { background: #bbf7d0; }
+        .btn-batch-retry { background: #fee2e2; color: #dc2626; }
+        .btn-batch-retry:hover { background: #fecaca; }
+
+        /* ===== Toast ===== */
+        .toast-container {
+            position: fixed; top: 20px; right: 20px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            padding: 14px 20px; border-radius: 14px; font-size: 14px;
+            color: white; font-weight: 500; box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            animation: toastIn 0.3s ease; max-width: 360px;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        @keyframes toastIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-out {
+            animation: toastOut 0.3s ease forwards;
+        }
+        @keyframes toastOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
+        /* ===== 夜间模式（跟随主页主题，星空暗色） ===== */
+        html[data-theme="dark"] { color-scheme: dark; }
+        html[data-theme="dark"] body {
+            background-color: #0b1122; color: #e2e8f0;
+            background-image: linear-gradient(to bottom, #080d1c 0%, #0b1122 45%, #0d1728 100%);
+        }
+        html[data-theme="dark"] header { background: rgba(10,15,30,0.85); border-bottom-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .back-btn { color: #86efac; }
+        html[data-theme="dark"] .back-btn:hover { color: #22c55e; }
+        html[data-theme="dark"] .page-title { color: #e2e8f0; }
+        html[data-theme="dark"] .upload-zone { background: rgba(16,23,45,0.85); border-color: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .upload-zone:hover, html[data-theme="dark"] .upload-zone.dragover { border-color: #22c55e; background: rgba(34,197,94,0.08); }
+        html[data-theme="dark"] .upload-zone h3 { color: #e2e8f0; }
+        html[data-theme="dark"] .upload-zone p { color: #94a3b8; opacity: 1; }
+        html[data-theme="dark"] .preview-img { background: #101a33; border-color: rgba(110,231,183,0.25); }
+        html[data-theme="dark"] .btn-reupload { background: #16203a; color: #cbd5e1; border-color: rgba(110,231,183,0.25) !important; }
+        html[data-theme="dark"] .btn-reupload:hover { background: #1e293b; }
+        html[data-theme="dark"] .subject-tag { background: #16203a; border-color: rgba(110,231,183,0.25); color: #86efac; }
+        html[data-theme="dark"] .subject-tag:hover { background: rgba(34,197,94,0.15); }
+        html[data-theme="dark"] .subject-tag.active { background: linear-gradient(135deg, #22c55e, #10b981); color: white; }
+        html[data-theme="dark"] .result-area, html[data-theme="dark"] .similar-section,
+        html[data-theme="dark"] .wrong-book-panel, html[data-theme="dark"] .batch-panel {
+            background: rgba(16,23,45,0.9); border-color: rgba(255,255,255,0.08);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+        html[data-theme="dark"] .result-header { border-bottom-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .result-header h3 { color: #e2e8f0; }
+        html[data-theme="dark"] .result-body { color: #cbd5e1; }
+        html[data-theme="dark"] .result-body .loading-text { color: #94a3b8; }
+        html[data-theme="dark"] .error-box { background: rgba(239,68,68,0.15); color: #fca5a5; }
+        html[data-theme="dark"] .history-title { color: #e2e8f0; }
+        html[data-theme="dark"] .history-card { background: #16203a; border-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .history-card:hover { border-color: rgba(134,239,172,0.5); box-shadow: 0 12px 24px rgba(0,0,0,0.4); }
+        html[data-theme="dark"] .history-img { background: #101a33; border-bottom-color: rgba(255,255,255,0.06); }
+        html[data-theme="dark"] .history-subject { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .history-preview { color: #cbd5e1; }
+        html[data-theme="dark"] .history-delete { background: #1e293b; }
+        html[data-theme="dark"] .history-empty { background: rgba(16,23,45,0.85); color: #64748b; }
+        html[data-theme="dark"] .history-detail-box { background: #16203a; }
+        html[data-theme="dark"] .history-detail-img { background: #101a33; }
+        html[data-theme="dark"] .history-detail-close { background: #1e293b; color: #cbd5e1; }
+        html[data-theme="dark"] .wrong-book-header h3 { color: #e2e8f0; }
+        html[data-theme="dark"] .wrong-book-close { background: #1e293b; color: #cbd5e1; }
+        html[data-theme="dark"] .wrong-book-filter select, html[data-theme="dark"] .wrong-book-filter input {
+            background: #101a33; border-color: rgba(110,231,183,0.25); color: #cbd5e1;
+        }
+        html[data-theme="dark"] .wrong-book-item { border-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .wrong-book-item:hover { background: rgba(34,197,94,0.06); }
+        html[data-theme="dark"] .wrong-book-item-subject { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .wrong-book-item-text { color: #cbd5e1; }
+        html[data-theme="dark"] .wrong-book-btn-review { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .wrong-book-btn-delete { background: rgba(239,68,68,0.15); color: #fca5a5; }
+        html[data-theme="dark"] .wrong-book-empty { color: #64748b; }
+        html[data-theme="dark"] .step-panel { border-color: rgba(255,255,255,0.1); }
+        html[data-theme="dark"] .step-panel.active { border-color: rgba(134,239,172,0.5); }
+        html[data-theme="dark"] .step-header { background: #101a33; }
+        html[data-theme="dark"] .step-header:hover { background: #16203a; }
+        html[data-theme="dark"] .step-label { color: #e2e8f0; }
+        html[data-theme="dark"] .step-content { color: #cbd5e1; }
+        html[data-theme="dark"] .add-wrong-btn { background: #16203a; border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+        html[data-theme="dark"] .add-wrong-btn:hover { background: rgba(239,68,68,0.12); border-color: #f87171; }
+        html[data-theme="dark"] .similar-title { color: #e2e8f0; }
+        html[data-theme="dark"] .similar-item { background: #101a33; border-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .similar-item:hover { background: rgba(245,158,11,0.1); border-color: rgba(252,211,77,0.5); }
+        html[data-theme="dark"] .similar-item-subject { background: rgba(245,158,11,0.15); color: #fcd34d; }
+        html[data-theme="dark"] .similar-item-answer { color: #cbd5e1; }
+        html[data-theme="dark"] .similar-empty { color: #64748b; }
+        html[data-theme="dark"] .batch-title { color: #e2e8f0; }
+        html[data-theme="dark"] .batch-counter { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .batch-cancel-btn { background: #16203a; border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+        html[data-theme="dark"] .batch-progress-bar { background: #1e293b; }
+        html[data-theme="dark"] .batch-item { background: #101a33; border-color: rgba(255,255,255,0.08); }
+        html[data-theme="dark"] .batch-item.processing, html[data-theme="dark"] .batch-item.completed { background: rgba(34,197,94,0.06); border-color: rgba(134,239,172,0.4); }
+        html[data-theme="dark"] .batch-item.error { background: rgba(239,68,68,0.08); border-color: rgba(252,165,165,0.4); }
+        html[data-theme="dark"] .batch-item-name { color: #e2e8f0; }
+        html[data-theme="dark"] .btn-batch-view { background: rgba(34,197,94,0.15); color: #6ee7b7; }
+        html[data-theme="dark"] .btn-batch-retry { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="qingting.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <span class="page-title"><i class="fa-solid fa-camera"></i> AI拍照搜题</span>
+    </header>
+
+    <div class="main-content">
+        <!-- 学科选择 -->
+        <div class="subject-bar">
+            <span class="subject-tag active" data-subject="">自动识别</span>
+            <span class="subject-tag" data-subject="编程/代码">编程/代码</span>
+            <span class="subject-tag" data-subject="高等数学">高等数学</span>
+            <span class="subject-tag" data-subject="大学物理">大学物理</span>
+            <span class="subject-tag" data-subject="化学">化学</span>
+            <span class="subject-tag" data-subject="英语">英语</span>
+            <span class="subject-tag" data-subject="线性代数">线性代数</span>
+            <span class="subject-tag" data-subject="概率统计">概率统计</span>
+            <span class="subject-tag" data-subject="经济学">经济学</span>
+            <span class="subject-tag" data-subject="政治/思政">政治/思政</span>
+            <span class="subject-tag" data-subject="其他">其他</span>
+            <span class="subject-tag wrong-book-tab" id="wrongBookTab" style="margin-left:auto;background:#fef2f2;border-color:#fecaca;color:#dc2626;">
+                <i class="fa-solid fa-book"></i> 错题本
+            </span>
+        </div>
+
+        <!-- 错题本面板 -->
+        <div class="wrong-book-panel" id="wrongBookPanel">
+            <div class="wrong-book-header">
+                <h3><i class="fa-solid fa-book"></i> 错题本</h3>
+                <button class="wrong-book-close" onclick="toggleWrongBook()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="wrong-book-filter">
+                <select id="wrongBookFilter" onchange="loadWrongBook()">
+                    <option value="">全部科目</option>
+                    <option value="编程/代码">编程/代码</option>
+                    <option value="高等数学">高等数学</option>
+                    <option value="大学物理">大学物理</option>
+                    <option value="化学">化学</option>
+                    <option value="英语">英语</option>
+                    <option value="线性代数">线性代数</option>
+                    <option value="概率统计">概率统计</option>
+                    <option value="经济学">经济学</option>
+                    <option value="政治/思政">政治/思政</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+            <div class="wrong-book-list" id="wrongBookList">
+                <div class="wrong-book-empty">加载中...</div>
+            </div>
+        </div>
+
+        <!-- 上传区域 -->
+        <div class="upload-zone" id="uploadZone">
+            <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+            <h3>点击上传或拖拽图片到这里</h3>
+            <p>支持 JPG、PNG 格式，建议图片清晰、题目完整</p>
+            <div style="margin-top:20px; display:flex; gap:12px; justify-content:center;">
+                <button class="btn-analyze" style="padding:10px 24px;" onclick="document.getElementById('fileInput').click()">
+                    <i class="fa-solid fa-image"></i> 选择图片
+                </button>
+                <button class="btn-reupload" style="padding:10px 24px;" onclick="document.getElementById('batchFileInput').click()">
+                    <i class="fa-solid fa-images"></i> 批量搜题
+                </button>
+                <button class="btn-reupload" style="padding:10px 24px;" onclick="document.getElementById('cameraInput').click()">
+                    <i class="fa-solid fa-camera"></i> 拍照
+                </button>
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+            <input type="file" id="batchFileInput" accept="image/*" multiple style="display:none;">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment">
+        </div>
+
+        <!-- 批量处理进度面板 -->
+        <div class="batch-panel" id="batchPanel" style="display:none;">
+            <div class="batch-header">
+                <div class="batch-title">
+                    <i class="fa-solid fa-list-check"></i> 批量搜题进度
+                    <span class="batch-counter" id="batchCounter">0/0</span>
+                </div>
+                <button class="batch-cancel-btn" id="batchCancelBtn" onclick="cancelBatch()">
+                    <i class="fa-solid fa-xmark"></i> 取消
+                </button>
+            </div>
+            <div class="batch-progress-bar">
+                <div class="batch-progress-fill" id="batchProgressFill"></div>
+            </div>
+            <div class="batch-list" id="batchList">
+                <!-- 动态生成批量任务项 -->
+            </div>
+        </div>
+
+        <!-- 图片预览 -->
+        <div class="preview-area" id="previewArea">
+            <img id="previewImg" class="preview-img" alt="题目预览">
+            <div class="preview-actions">
+                <button class="btn-reupload" onclick="resetUpload()">
+                    <i class="fa-solid fa-rotate"></i> 重新选择
+                </button>
+                <button class="btn-analyze" id="analyzeBtn" onclick="analyzeImage()">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 解题
+                </button>
+            </div>
+        </div>
+
+        <!-- 解题结果 -->
+        <div class="result-area" id="resultArea">
+            <div class="result-header">
+                <div class="icon-box"><i class="fa-solid fa-lightbulb"></i></div>
+                <h3>AI 解题结果</h3>
+            </div>
+            <div class="result-body" id="resultBody">
+                <span class="loading-text">AI 正在识别题目并解题，请稍候</span><span class="cursor-blink"></span>
+            </div>
+            <!-- 分步展示区 -->
+            <div id="stepContainer" style="display:none;margin-top:16px;"></div>
+            <!-- 加入错题本按钮 -->
+            <button class="add-wrong-btn" id="addWrongBtn" onclick="addToWrongBook()" style="display:none;">
+                <i class="fa-solid fa-bookmark"></i> 加入错题本
+            </button>
+
+            <!-- 相似题目推荐 -->
+            <div class="similar-section" id="similarSection" style="display:none;margin-top:24px;">
+                <div class="similar-title">
+                    <i class="fa-solid fa-lightbulb"></i> 相似题目推荐
+                    <span class="similar-hint">基于你的搜题历史</span>
+                </div>
+                <div class="similar-list" id="similarList">
+                    <!-- 动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="history-section" id="historySection">
+            <div class="history-title"><i class="fa-solid fa-clock-rotate-left"></i> 搜题历史</div>
+            <div class="history-grid" id="historyGrid">
+                <div class="history-empty">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史详情弹窗 -->
+    <div class="history-detail-modal" id="historyDetailModal" onclick="closeHistoryDetail(event)">
+        <div class="history-detail-box" onclick="event.stopPropagation()">
+            <button class="history-detail-close" onclick="closeHistoryDetail()"><i class="fa-solid fa-xmark"></i></button>
+            <img id="historyDetailImg" class="history-detail-img" src="" alt="题目图片">
+            <div id="historyDetailMeta" style="margin-bottom:12px;"></div>
+            <div id="historyDetailAnswer" style="font-size:14px;color:#166534;line-height:1.8;"></div>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let selectedImageBase64 = '';
+        let selectedSubject = '';
+        let lastError = '';
+        let isAnalyzing = false;
+        let currentUser = null;
+        let currentFullAnswer = '';   // 当前AI完整回复
+        let currentSubject = '';      // 当前题目科目
+        let _renderTimer = null;      // 流式渲染节流定时器
+
+        // 统一 fetch 封装，401 自动跳转登录
+        async function apiFetch(url, options = {}) {
+            const res = await fetch(url, options);
+            if (res.status === 401) {
+                sessionStorage.clear();
+                localStorage.removeItem('qingting_user');
+                window.location.href = '/login.html';
+                throw new Error('登录已过期，请重新登录');
+            }
+            return res;
+        }
+
+        // ===== 批量搜题机制 =====
+        let _batchState = {
+            queue: [],               // 待处理队列 [{file, base64, name, status}]
+            currentIndex: 0,         // 当前处理索引
+            isProcessing: false,     // 是否正在处理
+            cancelled: false,        // 是否已取消
+            completedCount: 0,       // 已完成数量
+            results: []              // 处理结果 [{id, answer, subject, image}]
+        };
+
+        // 批量文件选择事件
+        document.getElementById('batchFileInput').addEventListener('change', handleBatchFileSelect);
+
+        // 处理批量文件选择
+        function handleBatchFileSelect(e) {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            // 验证文件
+            const validFiles = files.filter(file => {
+                if (!file.type.startsWith('image/')) {
+                    showToast(`文件 "${file.name}" 不是图片，已跳过`, 'error');
+                    return false;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast(`文件 "${file.name}" 超过10MB限制，已跳过`, 'error');
+                    return false;
+                }
+                return true;
+            });
+
+            if (validFiles.length === 0) {
+                showToast('没有有效的图片文件', 'error');
+                return;
+            }
+
+            // 检查登录状态
+            if (!currentUser || !currentUser.id) {
+                alert('请先登录后再使用批量搜题功能');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // 初始化批量处理
+            initBatchProcess(validFiles);
+        }
+
+        // 初始化批量处理
+        function initBatchProcess(files) {
+            _batchState = {
+                queue: [],
+                currentIndex: 0,
+                isProcessing: false,
+                cancelled: false,
+                completedCount: 0,
+                results: []
+            };
+
+            // 显示批量面板
+            const panel = document.getElementById('batchPanel');
+            panel.style.display = 'block';
+
+            // 读取所有文件并加入队列
+            let loadedCount = 0;
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const base64 = e.target.result.split(',')[1];
+                    _batchState.queue.push({
+                        id: index,
+                        file: file,
+                        base64: base64,
+                        name: file.name,
+                        status: 'pending',  // pending, processing, completed, error
+                        answer: '',
+                        thumbnail: e.target.result
+                    });
+
+                    loadedCount++;
+                    if (loadedCount === files.length) {
+                        // 所有文件读取完成，开始处理
+                        renderBatchList();
+                        startBatchProcessing();
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // 渲染批量列表
+        function renderBatchList() {
+            const list = document.getElementById('batchList');
+            list.innerHTML = _batchState.queue.map((item, index) => `
+                <div class="batch-item ${item.status}" id="batchItem${index}">
+                    <img class="batch-item-icon" src="${item.thumbnail || ''}" alt="题目" onerror="this.style.display='none'">
+                    <div class="batch-item-info">
+                        <div class="batch-item-name">${escapeHtml(item.name)}</div>
+                        <div class="batch-item-status ${item.status}">
+                            ${item.status === 'pending' ? '等待处理...' : ''}
+                            ${item.status === 'processing' ? '<i class="fa-solid fa-spinner fa-spin"></i> 正在识别...' : ''}
+                            ${item.status === 'completed' ? '<i class="fa-solid fa-check-circle"></i> 完成' : ''}
+                            ${item.status === 'error' ? '<i class="fa-solid fa-circle-exclamation"></i> 处理失败' : ''}
+                        </div>
+                    </div>
+                    <div class="batch-item-action">
+                        ${item.status === 'completed' ? `<button class="btn-batch-view" onclick="viewBatchResult(${index})">查看</button>` : ''}
+                        ${item.status === 'error' ? `<button class="btn-batch-retry" onclick="retryBatchItem(${index})">重试</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            // 更新进度
+            updateBatchProgress();
+        }
+
+        // 更新批量进度
+        function updateBatchProgress() {
+            const total = _batchState.queue.length;
+            const completed = _batchState.queue.filter(item => item.status === 'completed').length;
+            const progress = total > 0 ? (completed / total * 100) : 0;
+
+            document.getElementById('batchCounter').textContent = `${completed}/${total}`;
+            document.getElementById('batchProgressFill').style.width = `${progress}%`;
+        }
+
+        // 开始批量处理
+        async function startBatchProcessing() {
+            if (_batchState.isProcessing || _batchState.cancelled) return;
+            _batchState.isProcessing = true;
+
+            for (let i = 0; i < _batchState.queue.length; i++) {
+                if (_batchState.cancelled) break;
+
+                _batchState.currentIndex = i;
+                await processBatchItem(i);
+
+                // 稍作延迟，避免请求过于频繁
+                if (i < _batchState.queue.length - 1 && !_batchState.cancelled) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            }
+
+            _batchState.isProcessing = false;
+
+            // 全部完成
+            if (!_batchState.cancelled) {
+                const completed = _batchState.queue.filter(item => item.status === 'completed').length;
+                const total = _batchState.queue.length;
+                showToast(`批量搜题完成！成功 ${completed}/${total} 题`, 'success');
+
+                // 刷新历史记录
+                loadHistory();
+            }
+        }
+
+        // 处理单个批量项
+        async function processBatchItem(index) {
+            const item = _batchState.queue[index];
+            item.status = 'processing';
+            renderBatchList();
+
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                const resp = await fetch(`${API_BASE}/photo_search/analyze/stream`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        image_base64: item.base64,
+                        subject_hint: selectedSubject,
+                        user_id: currentUser.id
+                    })
+                });
+
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+
+                // 读取流式响应（非实时渲染，直接收集完整内容）
+                const answer = await collectStreamAnswer(resp);
+                item.answer = answer;
+                item.status = 'completed';
+                _batchState.results.push({
+                    id: item.id,
+                    answer: answer,
+                    subject: selectedSubject,
+                    image: item.thumbnail
+                });
+
+            } catch (err) {
+                console.error(`批量项 ${index} 处理失败:`, err);
+                item.status = 'error';
+            }
+
+            renderBatchList();
+        }
+
+        // 收集流式答案（用于批量处理）
+        async function collectStreamAnswer(resp) {
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let fullText = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+                            if (data.done) continue;
+                            let text = data.content;
+                            if (text !== undefined && text !== null) {
+                                if (typeof text === 'object') text = text.text || JSON.stringify(text);
+                                fullText += String(text);
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            return fullText;
+        }
+
+        // 取消批量处理
+        function cancelBatch() {
+            if (!confirm('确定要取消批量搜题吗？已完成的题目将保留。')) return;
+            _batchState.cancelled = true;
+            _batchState.isProcessing = false;
+            showToast('已取消批量搜题', 'error');
+        }
+
+        // 查看批量结果
+        function viewBatchResult(index) {
+            const item = _batchState.queue[index];
+            if (!item || !item.answer) return;
+
+            // 在主结果区域显示
+            currentFullAnswer = item.answer;
+            currentSubject = item.subject || selectedSubject;
+            displayResult(item.answer);
+
+            // 显示预览图
+            if (item.thumbnail) {
+                document.getElementById('previewImg').src = item.thumbnail;
+                showPreview();
+            }
+
+            // 滚动到结果区域
+            document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 重试单个批量项
+        async function retryBatchItem(index) {
+            if (_batchState.isProcessing) return;
+            await processBatchItem(index);
+        }
+
+        // ===== 网络断线重连机制 =====
+        let _networkState = {
+            isOnline: navigator.onLine,
+            lastText: '',             // 断线前已接收的文本
+            retryCount: 0,            // 当前重试次数
+            maxRetries: 3,            // 最大重试次数
+            abortController: null,    // 用于取消请求
+            isReconnecting: false     // 是否正在重连
+        };
+
+        // 监听网络状态变化
+        window.addEventListener('online', () => {
+            _networkState.isOnline = true;
+            if (_networkState.isReconnecting && _networkState.lastText) {
+                showToast('网络已恢复，正在重新连接...', 'success');
+                // 延迟500ms后重试，确保网络完全恢复
+                setTimeout(() => retryAfterDisconnect(), 500);
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            _networkState.isOnline = false;
+            if (isAnalyzing) {
+                showToast('网络连接已断开，正在等待重连...', 'error');
+                _networkState.isReconnecting = true;
+            }
+        });
+
+        // 断线重连函数
+        async function retryAfterDisconnect() {
+            if (!_networkState.isReconnecting || _networkState.retryCount >= _networkState.maxRetries) {
+                if (_networkState.retryCount >= _networkState.maxRetries) {
+                    showToast('重连失败次数已达上限，请检查网络后手动重试', 'error');
+                    _networkState.isReconnecting = false;
+                    _networkState.retryCount = 0;
+                }
+                return;
+            }
+
+            _networkState.retryCount++;
+            const btn = document.getElementById('analyzeBtn');
+            const resultBody = document.getElementById('resultBody');
+
+            try {
+                resultBody.innerHTML += `<br><span style="color:#f59e0b;">[第${_networkState.retryCount}次重连中...]</span>`;
+
+                // 重新发起请求（携带已接收的文本）
+                const token = sessionStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                const resp = await fetch(`${API_BASE}/photo_search/analyze/stream`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        image_base64: selectedImageBase64,
+                        subject_hint: selectedSubject,
+                        user_id: currentUser.id,
+                        partial_text: _networkState.lastText  // 传递已接收的文本
+                    })
+                });
+
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+
+                // 继续读取流式数据
+                await continueStreamReading(resp, resultBody);
+
+                // 成功完成
+                _networkState.isReconnecting = false;
+                _networkState.retryCount = 0;
+                _networkState.lastText = '';
+                showToast('重连成功！', 'success');
+
+            } catch (err) {
+                console.error('重连失败:', err);
+                if (_networkState.retryCount < _networkState.maxRetries) {
+                    // 2秒后自动重试
+                    setTimeout(() => retryAfterDisconnect(), 2000);
+                } else {
+                    resultBody.innerHTML += `<br><div class="error-box"><i class="fa-solid fa-circle-exclamation"></i> 网络不稳定，请检查网络后点击"AI 解题"重试</div>`;
+                    _networkState.isReconnecting = false;
+                }
+            }
+        }
+
+        // 继续读取流式数据（用于重连场景）
+        async function continueStreamReading(resp, resultBody) {
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                // 检查网络状态
+                if (!navigator.onLine) {
+                    throw new Error('网络断开');
+                }
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (line.startsWith('event: reset')) {
+                        _networkState.lastText = '';
+                        resultBody.innerHTML = '<span class="loading-text">正在切换服务，请稍候...</span><span class="cursor-blink"></span>';
+                        continue;
+                    }
+                    if (line.startsWith('data: ')) {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+                            if (data.done) continue;
+
+                            let text = data.content;
+                            if (text !== undefined && text !== null) {
+                                if (typeof text === 'object') text = text.text || JSON.stringify(text);
+                                currentFullAnswer += String(text);
+                                _networkState.lastText = currentFullAnswer; // 更新断点
+
+                                // 节流渲染
+                                if (!_renderTimer) {
+                                    _renderTimer = setTimeout(() => {
+                                        resultBody.innerHTML = renderResult(currentFullAnswer);
+                                        _renderTimer = null;
+                                    }, 100);
+                                }
+                            }
+                            if (data.error) {
+                                resultBody.innerHTML += `<br><span style="color:#dc2626;">${escapeHtml(data.error)}</span>`;
+                            }
+                        } catch (e) {}
+                    }
+                }
+            }
+        }
+
+        // ===== 获取当前登录用户 =====
+        // 仅信任 localStorage 中完整的 qingting_user，避免用学号/默认值误关联历史记录
+        function getCurrentUser() {
+            try {
+                return JSON.parse(localStorage.getItem('qingting_user') || 'null');
+            } catch (e) {
+                return null;
+            }
+        }
+        currentUser = getCurrentUser();
+
+        // 确保树洞用户存在并获取正确的 treehole user_id（与登录系统 user_id 不同）
+        async function ensureTreeholeUser() {
+            if (currentUser && currentUser.username) {
+                try {
+                    const token = sessionStorage.getItem('token');
+                    const headers = {};
+                    if (token) headers['Authorization'] = `Bearer ${token}`;
+                    const resp = await fetch(`${API_BASE}/treehole/ensure-user?username=${encodeURIComponent(currentUser.username)}&name=${encodeURIComponent(currentUser.real_name || '同学')}`, {
+                        method: 'POST',
+                        headers
+                    });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        currentUser.id = data.user_id;
+                        localStorage.setItem('qingting_user', JSON.stringify(currentUser));
+                    }
+                } catch (e) {
+                    console.warn('ensure-treehole-user 失败，使用本地 id', e);
+                }
+            }
+        }
+
+        // 页面加载时确保树洞用户存在后再加载历史记录
+        (async function initPhotoSearch() {
+            await ensureTreeholeUser();
+            loadHistory();
+        })();
+
+        // ===== 历史记录 =====
+        async function loadHistory() {
+            const grid = document.getElementById('historyGrid');
+            if (!currentUser || !currentUser.id) {
+                grid.innerHTML = '<div class="history-empty">登录后可查看搜题历史</div>';
+                return;
+            }
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await apiFetch(`${API_BASE}/photo_search/history/${currentUser.id}?limit=20`, { headers });
+                const data = await res.json();
+                renderHistory(data.items || []);
+            } catch (e) {
+                console.error('加载历史记录失败', e);
+                grid.innerHTML = '<div class="history-empty">加载历史记录失败</div>';
+            }
+        }
+
+        function renderHistory(items) {
+            const grid = document.getElementById('historyGrid');
+            if (!items || items.length === 0) {
+                grid.innerHTML = '<div class="history-empty">暂无搜题历史，上传一道题目试试吧</div>';
+                return;
+            }
+            grid.innerHTML = items.map(item => `
+                <div class="history-card" onclick="openHistoryDetail(${item.id})">
+                    <button class="history-delete" onclick="event.stopPropagation(); deleteHistory(${item.id})" title="删除">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <img class="history-img" src="data:image/jpeg;base64,${item.image_base64 || ''}" alt="题目" onerror="this.style.display='none'">
+                    <div class="history-info">
+                        ${item.subject_hint ? `<span class="history-subject">${escapeHtml(item.subject_hint)}</span>` : ''}
+                        <div class="history-preview">${escapeHtml(item.answer_preview || '')}</div>
+                        <div class="history-time">${escapeHtml(item.create_time || '')}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addHistoryItem(item) {
+            const grid = document.getElementById('historyGrid');
+            const empty = grid.querySelector('.history-empty');
+            if (empty) empty.remove();
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.onclick = () => openHistoryDetail(item.id);
+            card.innerHTML = `
+                <button class="history-delete" onclick="event.stopPropagation(); deleteHistory(${item.id})" title="删除">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+                <img class="history-img" src="data:image/jpeg;base64,${item.image_base64 || ''}" alt="题目" onerror="this.style.display='none'">
+                <div class="history-info">
+                    ${item.subject_hint ? `<span class="history-subject">${escapeHtml(item.subject_hint)}</span>` : ''}
+                    <div class="history-preview">${escapeHtml((item.answer_preview || item.answer_text || '').slice(0, 120))}</div>
+                    <div class="history-time">${escapeHtml(item.create_time || '刚刚')}</div>
+                </div>
+            `;
+            grid.insertBefore(card, grid.firstChild);
+        }
+
+        async function deleteHistory(id) {
+            if (!confirm('确定要删除这条历史记录吗？')) return;
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await apiFetch(`${API_BASE}/photo_search/history/${id}`, { method: 'DELETE', headers });
+                if (res.ok) {
+                    loadHistory();
+                } else {
+                    alert('删除失败');
+                }
+            } catch (e) {
+                console.error('删除历史记录失败', e);
+            }
+        }
+
+        async function openHistoryDetail(id) {
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await apiFetch(`${API_BASE}/photo_search/history/item/${id}`, { headers });
+                const item = await res.json();
+                document.getElementById('historyDetailImg').src = 'data:image/jpeg;base64,' + (item.image_base64 || '');
+                document.getElementById('historyDetailMeta').innerHTML = `
+                    ${item.subject_hint ? `<span class="history-subject">${escapeHtml(item.subject_hint)}</span>` : ''}
+                    <span style="color:#94a3b8;font-size:12px;margin-left:8px;">${escapeHtml(item.create_time || '')}</span>
+                `;
+                document.getElementById('historyDetailAnswer').innerHTML = renderResult(item.answer_text || '');
+                // 历史详情中也尝试分步展示
+                const steps = parseSteps(item.answer_text || '');
+                if (steps.length >= 2) {
+                    document.getElementById('historyDetailAnswer').innerHTML = renderSteps(steps);
+                }
+                document.getElementById('historyDetailModal').classList.add('active');
+            } catch (e) {
+                console.error('加载历史详情失败', e);
+            }
+        }
+
+        function closeHistoryDetail(event) {
+            if (event && event.target !== document.getElementById('historyDetailModal') && event.target.closest('.history-detail-close')) {
+                // 点击关闭按钮也关闭
+            } else if (event && event.target !== document.getElementById('historyDetailModal')) {
+                return;
+            }
+            document.getElementById('historyDetailModal').classList.remove('active');
+        }
+
+        // 历史记录由 initPhotoSearch() 在确保树洞用户后加载，此处不再重复调用
+
+        // ===== 学科选择 =====
+        document.querySelectorAll('.subject-tag').forEach(tag => {
+            tag.addEventListener('click', function() {
+                if (this.id === 'wrongBookTab') {
+                    toggleWrongBook();
+                    return;
+                }
+                document.querySelectorAll('.subject-tag').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                selectedSubject = this.dataset.subject;
+                currentSubject = selectedSubject;
+            });
+        });
+
+        // ===== 文件上传 =====
+        const fileInput = document.getElementById('fileInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const uploadZone = document.getElementById('uploadZone');
+
+        fileInput.addEventListener('change', handleFileSelect);
+        cameraInput.addEventListener('change', handleFileSelect);
+
+        // 拖拽支持
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                processFile(file);
+            }
+        });
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        }
+
+        function processFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                alert('图片不能超过10MB');
+                return;
+            }
+
+            // 客户端压缩大图（超过1MB的图片自动压缩）
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const fullData = e.target.result;
+                // 如果图片超过1MB，在客户端压缩后再上传
+                if (file.size > 1024 * 1024) {
+                    compressImage(fullData, 1024, 0.8, function(compressed) {
+                        selectedImageBase64 = compressed.split(',')[1];
+                        document.getElementById('previewImg').src = compressed;
+                        showPreview();
+                    });
+                } else {
+                    selectedImageBase64 = fullData.split(',')[1];
+                    document.getElementById('previewImg').src = fullData;
+                    showPreview();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function compressImage(dataUrl, maxW, quality, callback) {
+            const img = new Image();
+            img.onload = function() {
+                let w = img.width, h = img.height;
+                const scale = Math.min(maxW / w, maxW / h, 1);
+                if (scale < 1) {
+                    w = Math.round(w * scale);
+                    h = Math.round(h * scale);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                const compressed = canvas.toDataURL('image/jpeg', quality);
+                callback(compressed);
+            };
+            img.onerror = function() {
+                callback(dataUrl); // 加载失败时回退到原始图片
+            };
+            img.src = dataUrl;
+        }
+
+        // 上一行 compressImage 的外部引用
+        function showPreview() {
+            document.getElementById('uploadZone').style.display = 'none';
+            document.getElementById('previewArea').classList.add('show');
+            document.getElementById('resultArea').classList.remove('show');
+        }
+
+        function resetUpload() {
+            selectedImageBase64 = '';
+            fileInput.value = '';
+            cameraInput.value = '';
+            currentFullAnswer = '';
+            if (_renderTimer) { clearTimeout(_renderTimer); _renderTimer = null; }
+            document.getElementById('addWrongBtn').style.display = 'none';
+            document.getElementById('addWrongBtn').disabled = false;
+            document.getElementById('addWrongBtn').innerHTML = '<i class="fa-solid fa-bookmark"></i> 加入错题本';
+            document.getElementById('stepContainer').style.display = 'none';
+            document.getElementById('stepContainer').innerHTML = '';
+            document.getElementById('uploadZone').style.display = '';
+            document.getElementById('previewArea').classList.remove('show');
+            document.getElementById('resultArea').classList.remove('show');
+        }
+
+        // ===== XSS防护 =====
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ===== 结果展示：让AI返回的文字清晰可读 =====
+        function renderResult(text) {
+            if (!text) return '<div class="empty-state">暂无返回结果</div>';
+            let s = text;
+            // 1. 先把常用 LaTeX 命令转成可读文字，再做通用清理
+            s = s.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2');
+            s = s.replace(/\\sqrt\{([^}]+)\}/g, '根号下$1');
+            s = s.replace(/\\theta/g, 'θ');
+            s = s.replace(/\\alpha/g, 'α');
+            s = s.replace(/\\beta/g, 'β');
+            s = s.replace(/\\gamma/g, 'γ');
+            s = s.replace(/\\delta/g, 'δ');
+            s = s.replace(/\\lambda/g, 'λ');
+            s = s.replace(/\\mu/g, 'μ');
+            s = s.replace(/\\pi/g, 'π');
+            s = s.replace(/\\sigma/g, 'σ');
+            s = s.replace(/\\omega/g, 'ω');
+            s = s.replace(/\\leq/g, '≤');
+            s = s.replace(/\\geq/g, '≥');
+            s = s.replace(/\\neq/g, '≠');
+            s = s.replace(/\\cdot/g, '·');
+            // 2. 去掉所有 LaTeX 残留（\开头单词 + 花括号）
+            s = s.replace(/\\[a-zA-Z]+\s*\{[^}]*\}/g, '');
+            s = s.replace(/\\[a-zA-Z]+/g, '');
+            s = s.replace(/\{+/g, '').replace(/\}+/g, '');
+            // 3. 去掉常见的公式标记和 Markdown
+            s = s.replace(/\$\$/g, '').replace(/\$/g, '');
+            s = s.replace(/`{3}[\s\S]*?`{3}/g, '');
+            s = s.replace(/`([^`]+)`/g, '$1');
+            s = s.replace(/\*\*(.+?)\*\*/g, '$1');
+            s = s.replace(/^###+\s*/gm, '');
+            s = s.replace(/^##\s*/gm, '');
+            // 4. 清理多余空白
+            s = s.replace(/\r\n/g, '\n');
+            s = s.replace(/\n{3,}/g, '\n\n');
+            s = s.replace(/[ ]{2,}/g, ' ');
+            // 5. 分段渲染：每段一个p标签
+            const paragraphs = s.split('\n').filter(p => p.trim());
+            let html = '';
+            for (let p of paragraphs) {
+                const trimmed = p.trim();
+                html += '<p style="margin-bottom:10px;line-height:1.8;">' + escapeHtml(trimmed) + '</p>';
+            }
+            return html || escapeHtml(s);
+        }
+
+        // ===== 分步解析 =====
+        function parseSteps(text) {
+            if (!text) return [];
+            // 按标记分割
+            const steps = [];
+            const markers = ['【答案】', '【思路】', '【步骤】', '【总结】'];
+            const labels = ['答案', '解题思路', '详细步骤', '知识点总结'];
+            const colors = ['step-1', 'step-2', 'step-3', 'step-4'];
+
+            for (let i = 0; i < markers.length; i++) {
+                const marker = markers[i];
+                const idx = text.indexOf(marker);
+                if (idx === -1) continue;
+                const start = idx + marker.length;
+                // 找下一个标记的位置
+                let end = text.length;
+                for (let j = i + 1; j < markers.length; j++) {
+                    const nextIdx = text.indexOf(markers[j], start);
+                    if (nextIdx !== -1 && nextIdx < end) {
+                        end = nextIdx;
+                    }
+                }
+                const content = text.substring(start, end).trim();
+                if (content) {
+                    steps.push({
+                        marker: marker,
+                        label: labels[i],
+                        colorClass: colors[i],
+                        content: content
+                    });
+                }
+            }
+            return steps;
+        }
+
+        function renderSteps(steps) {
+            if (!steps || steps.length === 0) return '';
+            // 第一步默认展开，其余折叠
+            return steps.map((step, index) => `
+                <div class="step-panel ${index === 0 ? 'active' : ''}" data-step="${index}">
+                    <div class="step-header" onclick="toggleStep(this)">
+                        <div class="step-header-left">
+                            <span class="step-number ${step.colorClass}">${index + 1}</span>
+                            <span class="step-label">${step.marker} ${step.label}</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down step-arrow"></i>
+                    </div>
+                    <div class="step-body">
+                        <div class="step-content">${renderResult(step.content)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleStep(header) {
+            const panel = header.closest('.step-panel');
+            if (panel) {
+                panel.classList.toggle('active');
+            }
+        }
+
+        // 显示分步结果
+        function displayResult(answer) {
+            currentFullAnswer = answer;
+            const body = document.getElementById('resultBody');
+            const stepContainer = document.getElementById('stepContainer');
+            const addBtn = document.getElementById('addWrongBtn');
+
+            // 尝试解析分步
+            const steps = parseSteps(answer);
+            if (steps.length >= 2) {
+                // 有分步标记，使用分步展示
+                body.innerHTML = '';
+                stepContainer.style.display = 'block';
+                stepContainer.innerHTML = renderSteps(steps);
+            } else {
+                // 没有分步标记，使用旧版展示
+                stepContainer.style.display = 'none';
+                body.innerHTML = renderResult(answer);
+            }
+
+            document.getElementById('resultArea').classList.add('show');
+            // 显示加入错题本按钮
+            addBtn.style.display = 'flex';
+
+            // 加载相似题目推荐
+            loadSimilarQuestions();
+        }
+
+        // ===== 相似题目推荐 =====
+        async function loadSimilarQuestions() {
+            const section = document.getElementById('similarSection');
+            const list = document.getElementById('similarList');
+
+            if (!currentUser || !currentUser.id) {
+                section.style.display = 'none';
+                return;
+            }
+
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                let url = `${API_BASE}/photo_search/similar/${currentUser.id}?limit=5`;
+                if (selectedSubject && selectedSubject !== '自动识别') {
+                    url += `&subject=${encodeURIComponent(selectedSubject)}`;
+                }
+
+                const res = await apiFetch(url, { headers });
+                const data = await res.json();
+
+                if (data.items && data.items.length > 0) {
+                    section.style.display = 'block';
+                    list.innerHTML = data.items.map(item => `
+                        <div class="similar-item" onclick="openHistoryDetail(${item.id})">
+                            <div class="similar-item-header">
+                                <span class="similar-item-subject">${escapeHtml(item.subject_hint || '未分类')}</span>
+                                <span class="similar-item-time">${escapeHtml(item.create_time)}</span>
+                            </div>
+                            <div class="similar-item-answer">
+                                <strong>答案：</strong>${escapeHtml(item.answer_summary || item.answer_preview || '暂无摘要')}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    section.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('加载相似题目失败:', e);
+                section.style.display = 'none';
+            }
+        }
+
+        // ===== Toast 提示 =====
+        function showToast(message, type) {
+            type = type || 'success';
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast toast-' + type;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('toast-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // ===== 错题本 =====
+        function toggleWrongBook() {
+            const panel = document.getElementById('wrongBookPanel');
+            const tab = document.getElementById('wrongBookTab');
+            if (panel.classList.contains('show')) {
+                panel.classList.remove('show');
+                tab.style.background = '#fef2f2';
+                tab.style.borderColor = '#fecaca';
+                tab.style.color = '#dc2626';
+            } else {
+                panel.classList.add('show');
+                tab.style.background = '#fee2e2';
+                tab.style.borderColor = '#f87171';
+                tab.style.color = '#b91c1c';
+                loadWrongBook();
+            }
+        }
+
+        async function loadWrongBook() {
+            const list = document.getElementById('wrongBookList');
+            if (!currentUser || !currentUser.id) {
+                list.innerHTML = '<div class="wrong-book-empty">登录后可查看错题本</div>';
+                return;
+            }
+            const filter = document.getElementById('wrongBookFilter').value;
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                let url = `${API_BASE}/treehole/wrong-question/list/${currentUser.id}?limit=50`;
+                if (filter) url += '&subject=' + encodeURIComponent(filter);
+                const res = await apiFetch(url, { headers });
+                const data = await res.json();
+                renderWrongBook(data.items || []);
+            } catch (e) {
+                console.error('加载错题本失败', e);
+                list.innerHTML = '<div class="wrong-book-empty">加载失败</div>';
+            }
+        }
+
+        function renderWrongBook(items) {
+            const list = document.getElementById('wrongBookList');
+            if (!items || items.length === 0) {
+                list.innerHTML = '<div class="wrong-book-empty">暂无错题，快去搜题加入吧</div>';
+                return;
+            }
+            list.innerHTML = items.map(item => `
+                <div class="wrong-book-item">
+                    ${item.subject ? `<span class="wrong-book-item-subject">${escapeHtml(item.subject)}</span>` : ''}
+                    <div class="wrong-book-item-text">${escapeHtml(item.question_text || item.answer_text || '').slice(0, 200)}</div>
+                    <div class="wrong-book-item-meta">
+                        <span>${escapeHtml(item.created_at || '')} · 已复习${item.reviewed_count || 0}次</span>
+                        <div class="wrong-book-item-actions">
+                            <button class="wrong-book-btn-review" onclick="markWrongReview(${item.id})"><i class="fa-solid fa-check"></i> 复习</button>
+                            <button class="wrong-book-btn-delete" onclick="deleteWrongItem(${item.id})"><i class="fa-solid fa-trash"></i> 删除</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function markWrongReview(id) {
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await apiFetch(`${API_BASE}/treehole/wrong-question/${id}/review`, { method: 'PATCH', headers });
+                if (res.ok) {
+                    showToast('已标记复习 ✓', 'success');
+                    loadWrongBook();
+                } else {
+                    showToast('标记失败', 'error');
+                }
+            } catch (e) {
+                console.error('标记复习失败', e);
+                showToast('标记失败', 'error');
+            }
+        }
+
+        async function deleteWrongItem(id) {
+            if (!confirm('确定要删除这道错题吗？')) return;
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await fetch(`${API_BASE}/treehole/wrong-question/${id}`, { method: 'DELETE', headers });
+                if (res.ok) {
+                    showToast('已删除', 'success');
+                    loadWrongBook();
+                } else {
+                    showToast('删除失败', 'error');
+                }
+            } catch (e) {
+                console.error('删除错题失败', e);
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 从AI答案中提取题目描述（用于错题本）
+        function extractQuestionFromAnswer(answer) {
+            if (!answer) return '[图片题目]';
+            // 尝试提取【答案】之前的内容作为题目描述
+            const answerIdx = answer.indexOf('【答案】');
+            if (answerIdx > 0) {
+                const questionPart = answer.substring(0, answerIdx).trim();
+                // 取前150字符作为题目描述
+                return questionPart.length > 150 ? questionPart.substring(0, 150) + '...' : questionPart;
+            }
+            // 如果没有【答案】标记，取第一行或前100字符
+            const firstLine = answer.split('\n')[0].trim();
+            return firstLine.length > 100 ? firstLine.substring(0, 100) + '...' : (firstLine || '[图片题目]');
+        }
+
+        async function addToWrongBook() {
+            if (!currentUser || !currentUser.id) {
+                showToast('请先登录', 'error');
+                return;
+            }
+            if (!currentFullAnswer) {
+                showToast('暂无解题结果', 'error');
+                return;
+            }
+            if (!confirm('确定要将这道题加入错题本吗？')) return;
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                const res = await apiFetch(`${API_BASE}/treehole/wrong-question/add`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        user_id: currentUser.id,
+                        subject: selectedSubject || currentSubject || '',
+                        question_text: extractQuestionFromAnswer(currentFullAnswer),
+                        answer_text: currentFullAnswer,
+                        user_answer: '',
+                        analysis: '',
+                        tags: ''
+                    })
+                });
+                if (res.ok) {
+                    showToast('已加入错题本 ✓', 'success');
+                    document.getElementById('addWrongBtn').disabled = true;
+                    document.getElementById('addWrongBtn').innerHTML = '<i class="fa-solid fa-check"></i> 已加入错题本';
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showToast(err.detail || '添加失败', 'error');
+                }
+            } catch (e) {
+                console.error('加入错题本失败', e);
+                showToast('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        // ===== AI解题 =====
+        async function analyzeImage() {
+            if (!selectedImageBase64) return;
+            if (!currentUser || !currentUser.id) {
+                alert('请先登录后再使用拍照搜题功能');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // 重置网络状态和"加入错题本"按钮
+            _networkState.lastText = '';
+            _networkState.retryCount = 0;
+            _networkState.isReconnecting = false;
+
+            const addBtn = document.getElementById('addWrongBtn');
+            addBtn.style.display = 'none';
+            addBtn.disabled = false;
+            addBtn.innerHTML = '<i class="fa-solid fa-bookmark"></i> 加入错题本';
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI 正在分析...';
+
+            const resultArea = document.getElementById('resultArea');
+            const resultBody = document.getElementById('resultBody');
+            const stepContainer = document.getElementById('stepContainer');
+            stepContainer.style.display = 'none';
+            stepContainer.innerHTML = '';
+            resultArea.classList.add('show');
+            resultBody.innerHTML = '<span class="loading-text">AI 正在识别题目并解题，请稍候</span><span class="cursor-blink"></span>';
+
+            // 检查网络状态
+            if (!navigator.onLine) {
+                resultBody.innerHTML = `<div class="error-box"><i class="fa-solid fa-wifi-slash"></i> 当前无网络连接，请检查网络后重试</div>`;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 解题';
+                return;
+            }
+
+            isAnalyzing = true;
+            let fullText = '';
+            let historyId = null;
+            let _analyzeError = null;  // 在 finally 中可访问的错误引用
+
+            try {
+                const token = sessionStorage.getItem('token');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+                // 使用 AbortController 实现 90 秒超时
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 90000);
+                const resp = await apiFetch(`${API_BASE}/photo_search/analyze/stream`, {
+                    method: 'POST',
+                    headers,
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        image_base64: selectedImageBase64,
+                        subject_hint: selectedSubject,
+                        user_id: currentUser.id
+                    })
+                });
+                clearTimeout(timeoutId);
+
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    resultBody.innerHTML = `<div class="error-box"><i class="fa-solid fa-circle-exclamation"></i> ${escapeHtml(err.detail || '分析失败，请稍后重试')}</div>`;
+                    return;
+                }
+
+                // 流式读取（集成网络断线检测）
+                resultBody.innerHTML = '';
+                const reader = resp.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    // 网络断线检测
+                    if (!navigator.onLine) {
+                        _networkState.lastText = fullText;
+                        _networkState.isReconnecting = true;
+                        throw new Error('NETWORK_DISCONNECTED');
+                    }
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop();
+                    for (const line of lines) {
+                        // 处理SSE reset事件（API Key切换时清空已输出内容）
+                        if (line.startsWith('event: reset')) {
+                            fullText = '';
+                            _networkState.lastText = '';
+                            resultBody.innerHTML = '<span class="loading-text">正在切换服务，请稍候...</span><span class="cursor-blink"></span>';
+                            continue;
+                        }
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                if (data.done) {
+                                    historyId = data.history_id || historyId;
+                                    continue;
+                                }
+                                let text = data.content;
+                                if (text !== undefined && text !== null) {
+                                    if (typeof text === 'object') text = text.text || JSON.stringify(text);
+                                    fullText += String(text);
+                                    currentFullAnswer = fullText;
+                                    _networkState.lastText = fullText; // 更新断点
+
+                                    // 节流渲染：每100ms最多渲染一次，避免长文本卡顿
+                                    if (!_renderTimer) {
+                                        _renderTimer = setTimeout(() => {
+                                            resultBody.innerHTML = renderResult(fullText);
+                                            _renderTimer = null;
+                                        }, 100);
+                                    }
+                                }
+                                if (data.error) {
+                                    resultBody.innerHTML += `<br><span style="color:#dc2626;">${escapeHtml(data.error)}</span>`;
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                }
+                // 处理剩余buffer
+                if (buffer.startsWith('data: ')) {
+                    try {
+                        const data = JSON.parse(buffer.slice(6));
+                        if (data.done) {
+                            historyId = data.history_id || historyId;
+                        } else {
+                            let text = data.content;
+                            if (text !== undefined && text !== null) {
+                                if (typeof text === 'object') text = text.text || JSON.stringify(text);
+                                fullText += String(text);
+                                resultBody.innerHTML = renderResult(fullText);
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                // 流式结束后，用分步展示替换
+                // 确保最后的内容被渲染（清除节流定时器）
+                if (_renderTimer) {
+                    clearTimeout(_renderTimer);
+                    _renderTimer = null;
+                }
+                currentSubject = selectedSubject;
+                displayResult(fullText);
+
+                // 保存到历史记录展示
+                if (fullText.trim() && currentUser && currentUser.id) {
+                    addHistoryItem({
+                        id: historyId || Date.now(),
+                        subject_hint: selectedSubject,
+                        image_base64: selectedImageBase64,
+                        answer_text: fullText,
+                        create_time: '刚刚'
+                    });
+                }
+
+            } catch (err) {
+                _analyzeError = err;
+                console.error('分析失败:', err);
+                // 网络断线特殊处理
+                if (err.message === 'NETWORK_DISCONNECTED') {
+                    resultBody.innerHTML = renderResult(fullText) + `<br><div class="error-box" style="margin-top:12px;"><i class="fa-solid fa-wifi-slash"></i> 网络连接中断，已接收部分内容<br><span style="font-size:12px;color:#f59e0b;">网络恢复后将自动重连（最多重试${_networkState.maxRetries}次）...</span></div>`;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 等待网络恢复...';
+                } else if (err.name === 'AbortError') {
+                    resultBody.innerHTML = `<div class="error-box"><i class="fa-solid fa-clock"></i> 分析超时，请重试或压缩图片后再试</div>`;
+                } else {
+                    resultBody.innerHTML = `<div class="error-box"><i class="fa-solid fa-circle-exclamation"></i> 请求失败，请确认后端已启动。<br>${escapeHtml(err.message)}</div>`;
+                }
+            } finally {
+                isAnalyzing = false;
+                // 只有非网络断线情况才重置按钮
+                if (!_analyzeError || (_analyzeError.message !== 'NETWORK_DISCONNECTED')) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 解题';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

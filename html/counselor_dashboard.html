@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青听 - 辅导员工作台</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0fdf4; color: #14532d; line-height: 1.6;
+            min-height: 100vh; overflow-x: hidden;
+        }
+        header {
+            background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(20,83,45,0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar {
+            max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 30px; gap: 10px; flex-wrap: wrap;
+        }
+        .logo { font-size: 28px; font-weight: 800; color: #166534; display: flex; align-items: center; gap: 12px; letter-spacing: 3px; }
+        .logo i { color: #22c55e; font-size: 24px; }
+        .user-info { display: flex; align-items: center; gap: 15px; background: rgba(255,255,255,0.5); padding: 8px 20px; border-radius: 30px; border: 1px solid rgba(20,83,45,0.3); }
+        .avatar { width: 40px; height: 40px; background: linear-gradient(135deg,#22c55e,#10b981); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 14px; }
+        .logout-btn { background: none; border: none; color: #166534; font-size: 14px; cursor: pointer; margin-left: 10px; padding: 5px 10px; border-radius: 20px; transition: 0.3s; }
+        .logout-btn:hover { background: rgba(34,197,94,0.1); color: #15803d; }
+
+        /* 通知铃铛 */
+        .bell-wrap { position: relative; }
+        .bell-btn {
+            width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(20,83,45,0.2);
+            background: rgba(255,255,255,0.6); color: #166534; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: 0.3s; position: relative;
+        }
+        .bell-btn:hover { background: #dcfce7; }
+        .bell-btn.has-alert { animation: bellRing 1s ease infinite; }
+        @keyframes bellRing { 0%,100%{transform:rotate(0);} 20%{transform:rotate(12deg);} 40%{transform:rotate(-10deg);} 60%{transform:rotate(6deg);} 80%{transform:rotate(-4deg);} }
+        .bell-badge {
+            position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+            background: #dc2626; color: #fff; border-radius: 10px; font-size: 11px; font-weight: bold;
+            display: none; align-items: center; justify-content: center; border: 2px solid #fff;
+        }
+        .bell-badge.show { display: flex; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .welcome-banner { background: linear-gradient(135deg,#10b981,#22c55e); color: white; padding: 30px; border-radius: 20px; margin-bottom: 30px; position: relative; overflow: hidden; }
+        .welcome-text h1 { font-size: 28px; margin-bottom: 10px; font-weight: 700; }
+        .welcome-text p { font-size: 16px; opacity: 0.9; }
+        .quick-stats { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+        .quick-stat { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25); border-radius: 14px; padding: 12px 18px; min-width: 110px; }
+        .quick-stat .num { font-size: 26px; font-weight: 800; }
+        .quick-stat .lbl { font-size: 12px; opacity: 0.9; }
+
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 30px; }
+        .card {
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(15px);
+            padding: 30px; border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 10px 30px rgba(20,83,45,0.08);
+            transition: all 0.4s ease; position: relative; overflow: hidden;
+        }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg,#22c55e,#86efac); opacity: 0.8; }
+        .card:hover { transform: translateY(-8px); background: rgba(255,255,255,0.95); box-shadow: 0 20px 40px rgba(34,197,94,0.15); border-color: #86efac; }
+        .card .card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .card .card-title h3 { font-size: 20px; color: #14532d; font-weight: 700; }
+        .card .card-title .badge { font-size: 12px; padding: 4px 10px; border-radius: 20px; }
+        .icon-box { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 20px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; }
+        .stats-list { list-style: none; }
+        .stats-list li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed rgba(20,83,45,0.1); font-size: 14px; }
+        .stats-list li:last-child { border-bottom: none; }
+        .stats-list .label { color: #166534; font-weight: 500; }
+        .stats-list .value { color: #15803d; font-weight: bold; }
+        .tag { padding: 4px 10px; border-radius: 8px; font-size: 12px; border: 1px solid; white-space: nowrap; }
+        .tag-warning { background: #fef9c3; color: #92400e; border-color: #fde68a; }
+        .tag-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+        .tag-success { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
+        .tag-muted { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }
+        .action-btn {
+            display: block; width: 100%; padding: 13px;
+            background: linear-gradient(135deg,#22c55e,#10b981);
+            color: white; border: none; border-radius: 50px;
+            font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.3s;
+            text-align: center; margin-top: 14px;
+        }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(34,197,94,0.3); }
+        .action-btn.secondary { background: #e5e7eb; color: #14532d; }
+        .action-btn.danger { background: linear-gradient(135deg,#dc2626,#b91c1c); }
+        .action-btn.small { display: inline-block; width: auto; padding: 8px 16px; font-size: 13px; margin-top: 0; }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(20,83,45,0.4); backdrop-filter: blur(8px); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: white; border-radius: 24px; max-width: 760px; width: 92%; max-height: 85vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(20,83,45,0.2); animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:translateY(0); } }
+        .modal-header { padding: 24px 28px 16px; border-bottom: 1px solid #f0fdf4; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: white; border-radius: 24px 24px 0 0; z-index: 2; }
+        .modal-header h3 { font-size: 20px; color: #14532d; }
+        .modal-close { width: 36px; height: 36px; border-radius: 50%; border: none; background: #f0fdf4; color: #166534; font-size: 16px; cursor: pointer; transition:0.3s; }
+        .modal-close:hover { background: #fee2e2; color: #dc2626; }
+        .modal-body { padding: 22px 28px 28px; line-height: 1.8; }
+        .student-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #f0fdf4; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; flex-wrap: wrap; gap: 6px; }
+        .student-row:hover { background: #dcfce7; }
+        .student-row .name { font-weight: 600; color: #14532d; }
+        .student-row .info { font-size: 13px; color: #166534; }
+        .record-item { padding: 14px 18px; background: #f0fdf4; border-radius: 12px; margin-bottom: 10px; border-left: 3px solid #22c55e; font-size: 14px; }
+        .record-item .tags { font-size: 12px; color: #15803d; margin-top: 6px; }
+        .record-item .time { font-size: 11px; color: #999; }
+        textarea { width: 100%; padding: 12px; border: 1px solid #bbf7d0; border-radius: 12px; font-size: 14px; background: #f0fdf4; resize: vertical; font-family: inherit; }
+        textarea:focus { border-color: #22c55e; outline: none; }
+        input[type=text], input[type=date], select {
+            width: 100%; padding: 10px 12px; border: 1px solid #bbf7d0; border-radius: 12px;
+            font-size: 14px; background: #f0fdf4; font-family: inherit;
+        }
+        input:focus, select:focus { border-color: #22c55e; outline: none; }
+        .loading { text-align: center; opacity: 0.5; padding: 30px; }
+        .empty-state { text-align: center; opacity: 0.5; padding: 40px; }
+
+        /* Tab */
+        .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .tab-btn { padding: 8px 16px; border-radius: 20px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 13px; cursor: pointer; transition: 0.2s; }
+        .tab-btn.active { background: #16a34a; color: white; border-color: #16a34a; }
+
+        /* 搜索 */
+        .search-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .search-bar input { flex: 1; min-width: 160px; }
+
+        /* 趋势图 */
+        .chart-wrap { background: #f0fdf4; border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+        .chart-legend { display: flex; gap: 16px; font-size: 12px; color: #166534; margin-top: 6px; flex-wrap: wrap; }
+
+        /* 任务行 */
+        .task-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #f0fdf4; border-radius: 12px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+        .task-row .task-main { flex: 1; min-width: 150px; }
+        .task-row .task-title { font-weight: 600; font-size: 14px; color: #14532d; }
+        .task-row .task-meta { font-size: 12px; color: #166534; opacity: 0.85; }
+        .task-actions { display: flex; gap: 6px; }
+        .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid #bbf7d0; background: white; color: #166534; cursor: pointer; transition: 0.2s; font-size: 14px; }
+        .icon-btn:hover { background: #dcfce7; }
+        .icon-btn.done:hover { background: #22c55e; color: white; }
+        .icon-btn.del:hover { background: #dc2626; color: white; border-color: #dc2626; }
+
+        /* 通知下拉 */
+        .notify-panel {
+            position: absolute; top: 52px; right: 0; width: 320px; max-width: 92vw; max-height: 60vh; overflow-y: auto;
+            background: white; border-radius: 16px; box-shadow: 0 20px 50px rgba(20,83,45,0.2); border: 1px solid #e5e7eb; display: none; z-index: 200;
+        }
+        .notify-panel.show { display: block; }
+        .notify-panel .notify-head { padding: 12px 16px; border-bottom: 1px solid #f0fdf4; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .notify-item { padding: 12px 16px; border-bottom: 1px solid #f0fdf4; cursor: pointer; transition: 0.2s; font-size: 13px; }
+        .notify-item:hover { background: #f0fdf4; }
+        .notify-item .n-title { font-weight: 600; color: #14532d; }
+        .notify-item .n-time { font-size: 11px; color: #999; margin-top: 2px; }
+        .notify-item.unread { background: #fefce8; }
+        .notify-item.unread .n-title::before { content: '● '; color: #dc2626; }
+
+        .flex-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { padding: 10px 18px; border-radius: 12px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        .btn:hover { background: #dcfce7; }
+        .btn.primary { background: #16a34a; color: white; border-color: #16a34a; }
+        .btn.primary:hover { background: #15803d; }
+        .muted { color: #6b7280; font-size: 12px; }
+
+        /* 移动端适配 */
+        @media (max-width: 640px) {
+            .navbar { padding: 14px 16px; }
+            .logo { font-size: 22px; letter-spacing: 1px; }
+            .container { padding: 0 12px; margin-top: 16px; }
+            .grid-cards { grid-template-columns: 1fr; gap: 18px; }
+            .card { padding: 24px; }
+            .modal-box { width: 96%; }
+            .welcome-text h1 { font-size: 22px; }
+        }
+        /* ===== Prism Grid 鼠标交互网格背景 ===== */
+        #prismGrid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Prism Grid 交互网格背景 -->
+    <canvas id="prismGrid"></canvas>
+
+<header>
+    <div class="navbar">
+        <div class="logo"><i class="fa-solid fa-leaf"></i> 青听 <span style="font-size:13px;opacity:0.6;font-weight:normal;margin-left:10px;letter-spacing:1px;border-left:1px solid rgba(20,83,45,0.3);padding-left:12px;">辅导员端</span></div>
+        <div style="display:flex;align-items:center;gap:12px;">
+            <div class="bell-wrap">
+                <button class="bell-btn" id="bellBtn" onclick="toggleNotifyPanel()" title="实时预警通知">
+                    <i class="fa-solid fa-bell"></i>
+                </button>
+                <span class="bell-badge" id="bellBadge">0</span>
+                <div class="notify-panel" id="notifyPanel"></div>
+            </div>
+            <div class="user-info">
+                <div class="avatar" id="avatarInitial">L</div>
+                <span id="counselorName">加载中...</span>
+                <button class="logout-btn" onclick="doLogout()"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="welcome-banner">
+        <div class="welcome-text">
+            <h1 id="greeting">加载中...</h1>
+            <p id="subGreeting">正在获取数据...</p>
+        </div>
+        <div class="quick-stats" id="quickStats">
+            <div class="quick-stat"><div class="num" id="qsStudents">-</div><div class="lbl">管辖学生</div></div>
+            <div class="quick-stat"><div class="num" id="qsUnread" style="color:#fde68a;">-</div><div class="lbl">未读预警</div></div>
+            <div class="quick-stat"><div class="num" id="qsFollow">-</div><div class="lbl">待回访</div></div>
+            <div class="quick-stat"><div class="num" id="qsHigh">-</div><div class="lbl">高风险</div></div>
+        </div>
+    </div>
+
+    <div class="grid-cards">
+        <!-- 卡片1: 重点关注学生 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-heart-pulse" style="color:#dc2626;margin-right:8px;"></i>重点关注学生</h3>
+                <span class="badge tag-danger" id="alertTotalBadge">- 人</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">基于AI心理分析，实时监测学生情绪状态，及时发现潜在危机。</p>
+            <ul class="stats-list" id="alertStats">
+                <li><span class="label">高风险预警</span><span class="value tag tag-danger">- 人</span></li>
+                <li><span class="label">中度关注</span><span class="value">- 人</span></li>
+                <li><span class="label">今日新增异常</span><span class="value" style="color:#b91c1c">- 人</span></li>
+            </ul>
+            <button class="action-btn" onclick="showAlertDetail()"><i class="fa-solid fa-magnifying-glass"></i> 查看预警学生</button>
+        </div>
+
+        <!-- 卡片2: 危机预警管理 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:8px;"></i>危机预警管理</h3>
+                <span class="badge tag-danger" id="crisisUnreadBadge">- 未读</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">查看未读预警、标记已读，处理状态流转（接触中/已谈话/已转介）。</p>
+            <ul class="stats-list" id="crisisStats">
+                <li><span class="label">全部预警</span><span class="value">- 条</span></li>
+                <li><span class="label">未读预警</span><span class="value" style="color:#b91c1c">- 条</span></li>
+                <li><span class="label">今日新增</span><span class="value" style="color:#92400e">- 条</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="showCrisisPanel('unread')"><i class="fa-solid fa-bell"></i> 处理预警</button>
+        </div>
+
+        <!-- 卡片3: 谈心谈话管理 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-comments" style="color:#155e75;margin-right:8px;"></i>谈心谈话管理</h3>
+                <span class="badge tag-success">档案</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">查看学生档案，记录谈话要点，生成后续跟进计划。</p>
+            <ul class="stats-list" id="talkStats">
+                <li><span class="label">管辖学生总数</span><span class="value">- 人</span></li>
+                <li><span class="label">累计谈话记录</span><span class="value">- 条</span></li>
+                <li><span class="label">最近谈话</span><span class="value">-</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#10b981,#155e75);" onclick="showStudentList()"><i class="fa-solid fa-users"></i> 管理学生</button>
+        </div>
+
+        <!-- 卡片4: 跟进任务/待回访 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-list-check" style="color:#16a34a;margin-right:8px;"></i>跟进任务 / 待回访</h3>
+                <span class="badge tag-warning" id="followTodayBadge">- 项</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">记录回访计划、到期提醒，形成闭环跟踪管理。</p>
+            <ul class="stats-list" id="followStats">
+                <li><span class="label">今日待办</span><span class="value">- 项</span></li>
+                <li><span class="label">待回访总数</span><span class="value">- 项</span></li>
+                <li><span class="label">已完成</span><span class="value" style="color:#22c55e">- 项</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#16a34a,#15803d);" onclick="showFollowUpModal()"><i class="fa-solid fa-calendar-check"></i> 管理待回访</button>
+        </div>
+
+        <!-- 卡片5: 班级心理画像 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-chart-simple" style="color:#155e75;margin-right:8px;"></i>班级心理画像</h3>
+                <span class="badge tag-success">AI分析</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">通过AI分析展示班级整体氛围、情绪趋势与压力来源分布。</p>
+            <div style="margin:16px 0;" id="stressBar">
+                <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                    <span style="font-size:13px;color:#166534;">情绪异常学生占比</span>
+                    <span style="font-size:13px;color:#15803d;font-weight:bold;" id="stressPct">-</span>
+                </div>
+                <div style="height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;">
+                    <div id="stressProgress" style="height:100%;width:0%;background:linear-gradient(90deg,#bef264,#22c55e);"></div>
+                </div>
+            </div>
+            <ul class="stats-list" id="classStats">
+                <li><span class="label">总学生数</span><span class="value">-</span></li>
+                <li><span class="label">正常状态</span><span class="value" style="color:#22c55e;">-</span></li>
+                <li><span class="label">需关注</span><span class="value" style="color:#f59e0b;">-</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#22c55e,#16a34a);" onclick="showClassPsychProfile()"><i class="fa-solid fa-file-chart-pie"></i> 查看班级详情</button>
+        </div>
+
+        <!-- 卡片6: 沟通演练场洞察 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-people-arrows" style="color:#22c55e;margin-right:8px;"></i>沟通演练场洞察</h3>
+                <span class="badge tag-warning">数据洞察</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">查看学生沟通演练参与情况、场景分布与平均表现（不含对话原文）。</p>
+            <ul class="stats-list" id="roleplayStats">
+                <li><span class="label">演练次数</span><span class="value">- 次</span></li>
+                <li><span class="label">参与学生</span><span class="value">- 人</span></li>
+                <li><span class="label">平均评分</span><span class="value">- 分</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#22c55e,#16a34a);" onclick="showRoleplayModal()"><i class="fa-solid fa-chart-column"></i> 查看洞察</button>
+        </div>
+
+        <!-- 卡片7: 心理知识库管理 -->
+        <div class="card">
+            <div class="card-title">
+                <h3><i class="fa-solid fa-book-open" style="color:#15803d;margin-right:8px;"></i>心理知识库管理</h3>
+                <span class="badge tag-success">AI 引用</span>
+            </div>
+            <p style="font-size:14px;color:#166534;margin-bottom:8px;opacity:0.85;">维护「心理锦囊」与 AI 聊天引用的知识条目，支持新增、编辑、删除及自动生成向量嵌入。</p>
+            <ul class="stats-list">
+                <li><span class="label">用途</span><span class="value" style="color:#15803d;">AI 引用 / 心理锦囊</span></li>
+                <li><span class="label">权限</span><span class="value" style="color:#15803d;">辅导员 / 心理老师</span></li>
+            </ul>
+            <button class="action-btn" style="background:linear-gradient(135deg,#22c55e,#15803d);" onclick="window.location.href='kb_admin.html';"><i class="fa-solid fa-gears"></i> 管理知识库</button>
+        </div>
+    </div>
+</div>
+
+<!-- 预警学生列表弹窗 -->
+<div class="modal-overlay" id="alertModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-triangle-exclamation" style="color:#f59e0b;margin-right:10px;"></i>预警学生</h3>
+            <button class="modal-close" onclick="closeModal('alertModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="alertModalBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 危机预警管理弹窗 -->
+<div class="modal-overlay" id="crisisModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-bell" style="color:#dc2626;margin-right:10px;"></i>危机预警管理</h3>
+            <button class="modal-close" onclick="closeModal('crisisModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="crisisModalBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 学生列表弹窗 -->
+<div class="modal-overlay" id="studentListModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-users" style="margin-right:10px;"></i>管辖学生</h3>
+            <button class="modal-close" onclick="closeModal('studentListModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="studentListBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 学生详情弹窗 -->
+<div class="modal-overlay" id="studentDetailModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-id-card" style="margin-right:10px;"></i>学生档案</h3>
+            <button class="modal-close" onclick="closeModal('studentDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="studentDetailBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 新增谈话记录弹窗 -->
+<div class="modal-overlay" id="addRecordModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-pen-to-square" style="margin-right:10px;"></i>新增谈话记录</h3>
+            <button class="modal-close" onclick="closeModal('addRecordModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="recordStudentId">
+            <p style="font-weight:600;color:#14532d;margin-bottom:8px;">学生：<span id="recordStudentName">-</span></p>
+            <textarea id="recordContent" rows="5" placeholder="请记录本次谈话的主要内容..." style="margin-bottom:10px;"></textarea>
+            <div class="flex-row" style="margin-bottom:10px;">
+                <button class="btn primary" onclick="aiGenerateMinutes()" style="flex:1;" id="aiMinutesBtn">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI 辅助生成纪要
+                </button>
+                <button class="btn" onclick="fillAiMinutes()" style="flex:1;display:none;" id="aiApplyBtn">
+                    <i class="fa-solid fa-check"></i> 应用到表单
+                </button>
+            </div>
+            <div id="aiMinutesPreview" style="display:none;background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:12px;font-size:13px;color:#92400e;margin-bottom:10px;"></div>
+            <input type="text" id="recordTags" placeholder="标签（用逗号分隔，如：学业压力,宿舍关系）" style="margin-bottom:10px;">
+            <input type="text" id="recordState" placeholder="学生状态（如：稳定/波动/需关注）" style="margin-bottom:10px;">
+            <button class="action-btn" onclick="submitRecord()"><i class="fa-solid fa-floppy-disk"></i> 保存记录</button>
+        </div>
+    </div>
+</div>
+
+<!-- 班级心理画像弹窗 -->
+<div class="modal-overlay" id="classPsychModal">
+    <div class="modal-box" style="max-width:760px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-chart-simple" style="margin-right:10px;"></i>班级心理画像</h3>
+            <button class="modal-close" onclick="closeModal('classPsychModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="classPsychBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 跟进任务弹窗 -->
+<div class="modal-overlay" id="followUpModal">
+    <div class="modal-box" style="max-width:760px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-list-check" style="color:#16a34a;margin-right:10px;"></i>跟进任务 / 待回访</h3>
+            <button class="modal-close" onclick="closeModal('followUpModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="followUpBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<!-- 演练场洞察弹窗 -->
+<div class="modal-overlay" id="roleplayModal">
+    <div class="modal-box" style="max-width:760px;">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-chart-column" style="color:#7c3aed;margin-right:10px;"></i>沟通演练场数据洞察</h3>
+            <button class="modal-close" onclick="closeModal('roleplayModal')"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body" id="roleplayBody"><div class="loading">加载中...</div></div>
+    </div>
+</div>
+
+<script>
+// 角色检查：学生不应访问辅导员界面
+const _role = sessionStorage.getItem('role');
+if (_role === 'student' || !_role) {
+    window.location.href = 'qingting.html';
+}
+const API = window.location.origin;
+const token = sessionStorage.getItem('token') || '';
+const headers = token ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } : { 'Content-Type': 'application/json' };
+
+let dashboardData = null;
+let alertData = null;
+let crisisStats = null;
+let followUpTasks = [];
+let studentsCache = [];
+let wsConnected = false;
+
+// ===== 工具函数 =====
+function doLogout() { sessionStorage.clear(); localStorage.removeItem('qingting_user'); localStorage.removeItem('token'); window.location.href = 'login.html'; }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function escapeHtml(str) { const div = document.createElement('div'); div.textContent = str || ''; return div.innerHTML; }
+
+async function request(url, opts) {
+    const res = await fetch(url, { headers: {...headers, ...(opts?.headers||{})}, ...opts });
+    if (res.status === 401 || res.status === 403) {
+        alert('登录已过期或权限不足，请重新登录');
+        sessionStorage.clear();
+        window.location.href = 'login.html';
+        throw new Error('auth');
+    }
+    const text = await res.text();
+    if (!res.ok) throw new Error(text.slice(0,200));
+    return text ? JSON.parse(text) : null;
+}
+
+function formatTime(t) {
+    if (!t) return '-';
+    const d = new Date(t);
+    return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+}
+function formatDate(t) {
+    if (!t) return '-';
+    const d = new Date(t);
+    return d.toLocaleDateString('zh-CN');
+}
+
+// ===== 初始化 =====
+(async function init() {
+    try {
+        dashboardData = await request(API + '/counselor/dashboard');
+        alertData = await request(API + '/counselor/alerts');
+        try { crisisStats = await request(API + '/counselor/crisis-stats'); } catch(e) { crisisStats = null; }
+        try { followUpTasks = await loadFollowUps(); } catch(e) { followUpTasks = []; }
+        try { studentsCache = await loadStudents(); } catch(e) { studentsCache = []; }
+    } catch(e) {
+        console.error('Init error:', e);
+        dashboardData = { counselor_id: 0, counselor_name: '辅导员', total_students: 0, today_appointments: 0, recent_records: [] };
+        alertData = { alerts: [], stats: { high_risk: 0, moderate: 0, new_abnormal: 0 } };
+    }
+
+    const name = dashboardData.counselor_name || '辅导员';
+    document.getElementById('counselorName').textContent = name;
+    document.getElementById('avatarInitial').textContent = name[0] || '导';
+
+    const hour = new Date().getHours();
+    const period = hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好';
+    const now = new Date().toLocaleDateString('zh-CN', {year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('greeting').textContent = period + '，' + name + '！';
+    document.getElementById('subGreeting').textContent =
+        '当前日期：' + now + ' | 管辖学生：' + (dashboardData.total_students||0) + '人 | 预警：' + (alertData.alerts?.length||0) + '人';
+
+    renderAll();
+
+    // 连接 WebSocket 实时预警
+    connectWebSocket(dashboardData.counselor_id);
+    // 请求桌面通知权限
+    requestNotifyPermission();
+    // 自动刷新（每 60 秒）
+    setInterval(autoRefresh, 60000);
+})();
+
+function renderAll() {
+    // 快速统计
+    document.getElementById('qsStudents').textContent = dashboardData.total_students || 0;
+    document.getElementById('qsUnread').textContent = crisisStats?.unread ?? 0;
+    document.getElementById('qsHigh').textContent = alertData.stats?.high_risk ?? 0;
+    const pending = (followUpTasks || []).filter(t => t.status === 'pending').length;
+    document.getElementById('qsFollow').textContent = pending;
+    document.getElementById('followTodayBadge').textContent = pending + ' 项待办';
+
+    // 卡片1: 预警统计
+    const s = alertData.stats || {};
+    document.getElementById('alertTotalBadge').textContent = (alertData.alerts?.length||0) + ' 人';
+    document.getElementById('alertStats').innerHTML =
+        '<li><span class="label">高风险预警</span><span class="value tag tag-danger"><i class="fa-solid fa-triangle-exclamation"></i> ' + (s.high_risk||0) + ' 人</span></li>' +
+        '<li><span class="label">中度关注</span><span class="value">' + (s.moderate||0) + ' 人</span></li>' +
+        '<li><span class="label">今日新增异常</span><span class="value" style="color:#b91c1c;font-weight:bold;">' + (s.new_abnormal||0) + ' 人</span></li>';
+
+    // 卡片2: 危机预警统计
+    const c = crisisStats || {};
+    document.getElementById('crisisUnreadBadge').textContent = (c.unread||0) + ' 未读';
+    document.getElementById('crisisStats').innerHTML =
+        '<li><span class="label">全部预警</span><span class="value">' + (c.total||0) + ' 条</span></li>' +
+        '<li><span class="label">未读预警</span><span class="value" style="color:#b91c1c">' + (c.unread||0) + ' 条</span></li>' +
+        '<li><span class="label">今日新增</span><span class="value" style="color:#92400e">' + (c.today||0) + ' 条</span></li>';
+
+    // 卡片3: 谈话统计
+    const recentRecordRaw = dashboardData.recent_records && dashboardData.recent_records.length > 0
+        ? dashboardData.recent_records[0].content.slice(0, 30) + '...' : '暂无';
+    const recentRecord = escapeHtml(recentRecordRaw);
+    document.getElementById('talkStats').innerHTML =
+        '<li><span class="label">管辖学生总数</span><span class="value">' + (dashboardData.total_students||0) + ' 人</span></li>' +
+        '<li><span class="label">累计谈话记录</span><span class="value">' + (dashboardData.today_appointments||0) + ' 条</span></li>' +
+        '<li><span class="label">最近谈话</span><span class="value" style="font-size:12px;font-weight:normal;">' + recentRecord + '</span></li>';
+
+    // 卡片4: 跟进任务统计
+    const ft = followUpTasks || [];
+    const pendCount = ft.filter(t => t.status === 'pending').length;
+    const doneCount = ft.filter(t => t.status === 'done').length;
+    document.getElementById('followStats').innerHTML =
+        '<li><span class="label">今日待办</span><span class="value">' + pendCount + ' 项</span></li>' +
+        '<li><span class="label">待回访总数</span><span class="value">' + pendCount + ' 项</span></li>' +
+        '<li><span class="label">已完成</span><span class="value" style="color:#22c55e">' + doneCount + ' 项</span></li>';
+
+    // 卡片5: 心理画像
+    const total = dashboardData.total_students || 1;
+    const alertCount = alertData.alerts?.length || 0;
+    const pct = Math.round(alertCount / total * 100);
+    document.getElementById('stressPct').textContent = pct + '%';
+    document.getElementById('stressProgress').style.width = pct + '%';
+    document.getElementById('classStats').innerHTML =
+        '<li><span class="label">总学生数</span><span class="value">' + total + ' 人</span></li>' +
+        '<li><span class="label">正常状态</span><span class="value" style="color:#22c55e;">' + (total - alertCount) + ' 人</span></li>' +
+        '<li><span class="label">需关注</span><span class="value" style="color:#f59e0b;">' + alertCount + ' 人</span></li>';
+
+    // 卡片6: 演练场统计
+    updateRoleplayCard();
+    // 更新铃铛徽标
+    updateBellBadge();
+}
+
+// ===== 自动刷新 =====
+async function autoRefresh() {
+    try {
+        const [d, a] = await Promise.all([
+            request(API + '/counselor/dashboard').catch(() => null),
+            request(API + '/counselor/alerts').catch(() => null),
+        ]);
+        let c = null;
+        try { c = await request(API + '/counselor/crisis-stats'); } catch(e) {}
+        const prevUnread = crisisStats?.unread || 0;
+        if (d) dashboardData = d;
+        if (a) alertData = a;
+        if (c) {
+            crisisStats = c;
+            if (c.unread > prevUnread && prevUnread >= 0) {
+                notifyNewAlert(c.unread - prevUnread);
+            }
+        }
+        try { followUpTasks = await loadFollowUps(); } catch(e) {}
+        try { studentsCache = await loadStudents(); } catch(e) {}
+        renderAll();
+    } catch(e) { console.error('Auto refresh error:', e); }
+}
+
+// ===== 桌面通知 =====
+function requestNotifyPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+    }
+}
+function showDesktopNotification(title, body) {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+        try {
+            const n = new Notification(title, { body, icon: '', tag: 'counselor-alert' });
+            n.onclick = () => { window.focus(); showCrisisPanel('unread'); n.close(); };
+        } catch(e) {}
+    }
+}
+function notifyNewAlert(count) {
+    const msg = count + ' 条新危机预警，请及时查看处理';
+    showDesktopNotification('🚨 新预警提醒', msg);
+    const bell = document.getElementById('bellBtn');
+    bell.classList.add('has-alert');
+    setTimeout(() => bell.classList.remove('has-alert'), 3000);
+    refreshNotifyPanel();
+}
+
+// ===== 通知铃铛面板 =====
+function updateBellBadge() {
+    const badge = document.getElementById('bellBadge');
+    const unread = crisisStats?.unread || 0;
+    if (unread > 0) {
+        badge.textContent = unread > 99 ? '99+' : unread;
+        badge.classList.add('show');
+    } else {
+        badge.classList.remove('show');
+    }
+}
+function toggleNotifyPanel() {
+    const panel = document.getElementById('notifyPanel');
+    if (panel.classList.contains('show')) {
+        panel.classList.remove('show');
+        return;
+    }
+    refreshNotifyPanel();
+    panel.classList.add('show');
+}
+async function refreshNotifyPanel() {
+    const panel = document.getElementById('notifyPanel');
+    try {
+        const data = await request(API + '/counselor/crisis-alerts?is_read=0');
+        const alerts = data.alerts || [];
+        let html = '<div class="notify-head">' +
+            '<span>未读预警 (' + alerts.length + ')</span>' +
+            '<span class="btn small" style="padding:4px 10px;" onclick="markAllRead(event)">全部已读</span>' +
+            '</div>';
+        if (alerts.length === 0) {
+            html += '<div class="empty-state" style="padding:24px;">暂无未读预警</div>';
+        } else {
+            alerts.slice(0, 20).forEach(a => {
+                const lv = a.alert_level === 'high' ? '高风险' : '中风险';
+                html += '<div class="notify-item unread" onclick="openCrisisFromNotify(' + a.alert_id + ')">' +
+                    '<div class="n-title">' + escapeHtml(a.student_name || '未知') + ' · ' + lv + '</div>' +
+                    '<div style="font-size:12px;color:#92400e;">' + escapeHtml(a.alert_type || '') + '</div>' +
+                    '<div class="n-time">' + formatTime(a.create_time) + '</div>' +
+                    '</div>';
+            });
+        }
+        panel.innerHTML = html;
+    } catch(e) {
+        panel.innerHTML = '<div class="empty-state" style="padding:24px;">加载失败</div>';
+    }
+}
+async function markAllRead(e) {
+    if (e) e.stopPropagation();
+    try {
+        const data = await request(API + '/counselor/crisis-alerts?is_read=0');
+        const alerts = data.alerts || [];
+        for (const a of alerts.slice(0, 50)) {
+            await request(API + '/counselor/crisis-alert/' + a.alert_id + '/read', { method: 'POST' }).catch(() => {});
+        }
+        crisisStats = await request(API + '/counselor/crisis-stats');
+        updateBellBadge();
+        refreshNotifyPanel();
+    } catch(e) { console.error(e); }
+}
+async function openCrisisFromNotify(alertId) {
+    closeModal('notifyPanel');
+    document.getElementById('notifyPanel').classList.remove('show');
+    try { await request(API + '/counselor/crisis-alert/' + alertId + '/read', { method: 'POST' }); } catch(e) {}
+    crisisStats = await request(API + '/counselor/crisis-stats');
+    updateBellBadge();
+    showCrisisPanel('unread');
+}
+
+// ===== 预警学生详情 =====
+async function showAlertDetail() {
+    openModal('alertModal');
+    const body = document.getElementById('alertModalBody');
+    if (!alertData || !alertData.alerts || alertData.alerts.length === 0) {
+        body.innerHTML = '<div class="empty-state"><i class="fa-solid fa-check-circle" style="font-size:40px;color:#22c55e;"></i><p style="margin-top:10px;">暂无预警学生，整体状态良好！</p></div>';
+        return;
+    }
+    let html = '<div style="font-size:13px;color:#166534;margin-bottom:12px;">共 <strong>' + alertData.alerts.length + '</strong> 名预警学生</div>';
+    alertData.alerts.forEach(a => {
+        const riskBadge = (a.risk === '高' || a.risk === 'high') ? '<span class="tag tag-danger">高风险</span>' : '<span class="tag tag-warning">中度</span>';
+        html += '<div class="student-row" onclick="showStudentDetail(' + a.student_id + ')">' +
+            '<div><span class="name">' + escapeHtml(a.name) + '</span> <span style="font-size:12px;opacity:0.6;">' + escapeHtml(a.username) + '</span></div>' +
+            '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            '<span style="font-size:12px;">情绪:' + escapeHtml(a.latest_emotion) + ' | 负面率:' + escapeHtml(a.negative_rate) + '</span>' +
+            riskBadge + '</div></div>';
+    });
+    html += `
+        <div style="margin-top:20px;padding:16px;background:#fef9c3;border-radius:14px;border:1px solid #fde68a;">
+            <div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:8px;">
+                <i class="fa-solid fa-shield-halved"></i> 隐私保护提示
+            </div>
+            <p style="font-size:12px;color:#92400e;line-height:1.6;">
+                预警信息仅包含脱敏风险等级标签，不包含学生聊天原文。<br>
+                学生的倾诉记录已加密隔离保存，未经授权无法访问。<br>
+                请按照标准化干预指引进行处理。
+            </p>
+            <button class="action-btn" onclick="showInterventionGuide(); event.stopPropagation();" style="margin-top:10px;font-size:13px;padding:10px;">
+                <i class="fa-solid fa-book-medical"></i> 查看标准化干预指引
+            </button>
+        </div>`;
+    body.innerHTML = html;
+}
+
+// ===== 危机预警管理面板 =====
+let crisisTab = 'unread';
+async function showCrisisPanel(tab) {
+    crisisTab = tab || crisisTab;
+    openModal('crisisModal');
+    const body = document.getElementById('crisisModalBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        const stats = crisisStats || await request(API + '/counselor/crisis-stats');
+        const data = await request(API + '/counselor/crisis-alerts');
+        const alerts = data.alerts || [];
+        // 分类
+        const unreadList = alerts.filter(a => a.is_read === 0);
+        const readList = alerts.filter(a => a.is_read === 1);
+        let html = '<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#fef2f2;border-radius:10px;border:1px solid #fecaca;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#dc2626;">' + (stats.unread||0) + '</div><div style="font-size:12px;color:#991b1b;">未读</div></div>' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#fef2f2;border-radius:10px;border:1px solid #fecaca;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#dc2626;">' + (stats.high_risk||0) + '</div><div style="font-size:12px;color:#991b1b;">高风险</div></div>' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#f59e0b;">' + (stats.today||0) + '</div><div style="font-size:12px;color:#92400e;">今日新增</div></div>' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#22c55e;">' + (stats.total||0) + '</div><div style="font-size:12px;color:#166534;">全部</div></div>' +
+            '</div>';
+        // Tab
+        html += '<div class="tabs">' +
+            '<button class="tab-btn ' + (crisisTab === 'unread' ? 'active' : '') + '" onclick="switchCrisisTab(\'unread\')">未读 (' + unreadList.length + ')</button>' +
+            '<button class="tab-btn ' + (crisisTab === 'all' ? 'active' : '') + '" onclick="switchCrisisTab(\'all\')">全部 (' + alerts.length + ')</button>' +
+            '<button class="tab-btn ' + (crisisTab === 'read' ? 'active' : '') + '" onclick="switchCrisisTab(\'read\')">已读 (' + readList.length + ')</button>' +
+            '</div>';
+        const list = crisisTab === 'unread' ? unreadList : crisisTab === 'read' ? readList : alerts;
+        if (list.length === 0) {
+            html += '<div class="empty-state"><i class="fa-solid fa-bell-slash" style="font-size:40px;color:#22c55e;"></i><p style="margin-top:10px;">当前分类暂无预警</p></div>';
+        } else {
+            list.forEach(a => {
+                const lv = a.alert_level === 'high' ? '高风险' : '中风险';
+                const lvTag = a.alert_level === 'high' ? '<span class="tag tag-danger">' + lv + '</span>' : '<span class="tag tag-warning">' + lv + '</span>';
+                const readTag = a.is_read === 1 ? '<span class="tag tag-success">已读</span>' : '<span class="tag tag-danger">未读</span>';
+                const statusMap = { pending: '待处理', contacting: '接触中', talked: '已谈话', referral: '已转介', closed: '已关闭' };
+                const statusTag = a.status ? '<span class="tag tag-muted">' + (statusMap[a.status] || a.status) + '</span>' : '';
+                html += '<div class="record-item" style="border-left-color:' + (a.alert_level === 'high' ? '#dc2626' : '#f59e0b') + ';">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+                        '<div><b>' + escapeHtml(a.student_name || '未知') + '</b> <span style="font-size:12px;opacity:0.6;">' + escapeHtml(a.student_username || '') + '</span></div>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + lvTag + readTag + statusTag + '</div></div>' +
+                    '<div style="font-size:13px;color:#92400e;margin-top:6px;"><b>类型：</b>' + escapeHtml(a.alert_type || '') + '</div>' +
+                    '<div style="font-size:13px;color:#14532d;margin-top:4px;">' + escapeHtml(a.alert_summary || '') + '</div>' +
+                    '<div style="font-size:11px;color:#999;margin-top:6px;">' + formatTime(a.create_time) + '</div>' +
+                    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+                        (a.is_read === 0 ? '<button class="btn small" onclick="markCrisisRead(' + a.alert_id + ', event)"><i class="fa-solid fa-check"></i> 标记已读</button>' : '') +
+                        '<button class="btn small" onclick="showStudentDetailByUsername(\'' + escapeHtml(a.student_username) + '\', event)"><i class="fa-solid fa-id-card"></i> 学生档案</button>' +
+                        '<select class="small" style="width:auto;padding:6px 10px;" onchange="updateCrisisStatus(' + a.alert_id + ', this.value)">' +
+                            '<option value="">处理状态...</option>' +
+                            Object.entries(statusMap).map(([k,v]) => '<option value="' + k + '"' + (a.status === k ? ' selected' : '') + '>' + v + '</option>').join('') +
+                        '</select>' +
+                    '</div></div>';
+            });
+        }
+        body.innerHTML = html;
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+function switchCrisisTab(tab) {
+    crisisTab = tab;
+    showCrisisPanel(tab);
+}
+async function markCrisisRead(alertId, e) {
+    if (e) e.stopPropagation();
+    try {
+        await request(API + '/counselor/crisis-alert/' + alertId + '/read', { method: 'POST' });
+        crisisStats = await request(API + '/counselor/crisis-stats');
+        updateBellBadge();
+        showCrisisPanel(crisisTab);
+    } catch(e) { console.error(e); alert('操作失败'); }
+}
+async function updateCrisisStatus(alertId, status) {
+    if (!status) return;
+    try {
+        await request(API + '/treehole/crisis/' + alertId + '/status', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ status })
+        });
+        crisisStats = await request(API + '/counselor/crisis-stats');
+        updateBellBadge();
+        showCrisisPanel(crisisTab);
+    } catch(e) { console.error(e); alert('更新状态失败'); }
+}
+async function showStudentDetailByUsername(username, e) {
+    if (e) e.stopPropagation();
+    const stu = studentsCache.find(s => s.username === username);
+    if (stu) {
+        closeModal('crisisModal');
+        showStudentDetail(stu.id);
+    } else {
+        alert('未找到该学生的档案');
+    }
+}
+
+// ===== 标准化干预指引 =====
+async function showInterventionGuide() {
+    try {
+        const resp = await fetch(API + '/counselor/crisis-intervention-guide', { headers });
+        const data = await resp.json();
+        const guide = data.guide;
+        const privacy = data.privacy_notice;
+        let html = '<div style="margin-bottom:16px;">';
+        html += '<div style="font-size:13px;font-weight:600;color:#b91c1c;margin-bottom:12px;"><i class="fa-solid fa-triangle-exclamation"></i> 高危（红色预警）— 标准化干预指引</div>';
+        html += '<p style="font-size:12px;color:#92400e;margin-bottom:8px;">' + escapeHtml(guide.high.description) + '</p>';
+        html += '<ul style="font-size:13px;color:#166534;line-height:2;">';
+        guide.high.standard_actions.forEach(a => {
+            html += '<li><i class="fa-solid fa-circle-check" style="color:#22c55e;font-size:10px;margin-right:6px;"></i>' + escapeHtml(a) + '</li>';
+        });
+        html += '</ul>';
+        html += '<div style="font-size:12px;color:#166534;margin-top:8px;padding:8px 12px;background:#fef2f2;border-radius:8px;">';
+        for (const [key, val] of Object.entries(guide.high.referral_resources)) {
+            html += '<div><i class="fa-solid fa-phone" style="color:#dc2626;margin-right:4px;"></i>' + escapeHtml(val) + '</div>';
+        }
+        html += '</div></div>';
+
+        html += '<div style="margin-bottom:16px;">';
+        html += '<div style="font-size:13px;font-weight:600;color:#92400e;margin-bottom:12px;"><i class="fa-solid fa-triangle-exclamation"></i> 中危（黄色预警）— 标准化干预指引</div>';
+        html += '<p style="font-size:12px;color:#92400e;margin-bottom:8px;">' + escapeHtml(guide.moderate.description) + '</p>';
+        html += '<ul style="font-size:13px;color:#166534;line-height:2;">';
+        guide.moderate.standard_actions.forEach(a => {
+            html += '<li><i class="fa-solid fa-circle-check" style="color:#f59e0b;font-size:10px;margin-right:6px;"></i>' + escapeHtml(a) + '</li>';
+        });
+        html += '</ul>';
+        html += '<div style="font-size:12px;color:#166534;margin-top:8px;padding:8px 12px;background:#fefce8;border-radius:8px;">';
+        for (const [key, val] of Object.entries(guide.moderate.referral_resources)) {
+            html += '<div><i class="fa-solid fa-phone" style="color:#f59e0b;margin-right:4px;"></i>' + escapeHtml(val) + '</div>';
+        }
+        html += '</div></div>';
+
+        html += '<div style="padding:14px;background:#f0fdf4;border-radius:12px;border:1px solid #bbf7d0;font-size:12px;color:#166534;">';
+        html += '<i class="fa-solid fa-shield-halved" style="color:#22c55e;margin-right:4px;"></i> ' + escapeHtml(privacy);
+        html += '</div>';
+
+        openModal('alertModal');
+        document.getElementById('alertModalBody').innerHTML = html;
+    } catch (e) {
+        console.error('加载干预指引失败:', e);
+        alert('加载干预指引失败，请稍后重试');
+    }
+}
+
+// ===== 班级心理画像 =====
+async function showClassPsychProfile() {
+    openModal('classPsychModal');
+    const body = document.getElementById('classPsychBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        const data = await request(API + '/counselor/class-psych-profile');
+        let html = '';
+
+        const eiColor = data.class_emotion_index >= 60 ? '#22c55e' : (data.class_emotion_index >= 40 ? '#f59e0b' : '#dc2626');
+        html += '<div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;">' +
+            '<div style="flex:1;min-width:120px;padding:14px;background:#f0fdf4;border-radius:12px;border:1px solid #bbf7d0;text-align:center;">' +
+                '<div style="font-size:28px;font-weight:bold;color:' + eiColor + ';">' + (data.class_emotion_index ?? '-') + '</div>' +
+                '<div style="font-size:12px;color:#166534;">班级情绪指数</div></div>' +
+            '<div style="flex:1;min-width:120px;padding:14px;background:#f0fdf4;border-radius:12px;border:1px solid #bbf7d0;text-align:center;">' +
+                '<div style="font-size:20px;font-weight:bold;color:#166534;">' + escapeHtml(data.dominant_emotion) + '</div>' +
+                '<div style="font-size:12px;color:#166534;">主导情绪</div></div>' +
+            '<div style="flex:1;min-width:120px;padding:14px;background:#f0fdf4;border-radius:12px;border:1px solid #bbf7d0;text-align:center;">' +
+                '<div style="font-size:20px;font-weight:bold;color:#166534;">' + (data.students_with_data || 0) + '/' + (data.total_students || 0) + '</div>' +
+                '<div style="font-size:12px;color:#166534;">有数据/总人数</div></div>' +
+            '</div>';
+
+        const rs = data.risk_stats || {};
+        html += '<div style="display:flex;gap:12px;margin-bottom:20px;">' +
+            '<div style="flex:1;padding:12px;background:#fef2f2;border-radius:10px;border:1px solid #fecaca;text-align:center;">' +
+                '<div style="font-size:22px;font-weight:bold;color:#dc2626;">' + (rs.high || 0) + '</div><div style="font-size:12px;color:#991b1b;">高风险</div></div>' +
+            '<div style="flex:1;padding:12px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;text-align:center;">' +
+                '<div style="font-size:22px;font-weight:bold;color:#f59e0b;">' + (rs.moderate || 0) + '</div><div style="font-size:12px;color:#92400e;">中度关注</div></div>' +
+            '<div style="flex:1;padding:12px;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0;text-align:center;">' +
+                '<div style="font-size:22px;font-weight:bold;color:#22c55e;">' + (rs.normal || 0) + '</div><div style="font-size:12px;color:#166534;">状态正常</div></div>' +
+            '</div>';
+
+        html += '<div style="padding:14px;background:#f0fdf4;border-radius:12px;border-left:3px solid #155e75;margin-bottom:20px;font-size:14px;color:#14532d;">' +
+            '<b>AI分析：</b>' + escapeHtml(data.ai_summary || '暂无数据') + '</div>';
+
+        const dist = data.emotion_distribution || {};
+        const distKeys = Object.keys(dist);
+        if (distKeys.length > 0) {
+            const total = Object.values(dist).reduce((a, b) => a + b, 0);
+            html += '<h4 style="margin-bottom:10px;color:#14532d;">全班情绪分布</h4>';
+            distKeys.sort((a, b) => dist[b] - dist[a]).forEach(k => {
+                const pct = (dist[k] / total * 100).toFixed(1);
+                html += '<div style="margin-bottom:6px;">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:13px;color:#166534;margin-bottom:2px;">' +
+                    '<span>' + escapeHtml(k) + '</span><span>' + pct + '%</span></div>' +
+                    '<div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;">' +
+                    '<div style="height:100%;width:' + pct + '%;background:#22c55e;border-radius:3px;"></div></div></div>';
+            });
+        }
+
+        // 学生情绪列表（带导出）
+        if (data.student_emotion_list && data.student_emotion_list.length > 0) {
+            html += '<h4 style="margin-top:20px;margin-bottom:10px;color:#14532d;">学生情绪概况</h4>';
+            data.student_emotion_list.forEach(s => {
+                const color = s.negative_pct >= 60 ? '#dc2626' : (s.negative_pct >= 40 ? '#f59e0b' : '#22c55e');
+                html += '<div class="student-row" style="cursor:pointer;" onclick="showStudentDetail(' + s.student_id + ')">' +
+                    '<div><span class="name">' + escapeHtml(s.name) + '</span> <span style="font-size:12px;opacity:0.6;">' + escapeHtml(s.username) + '</span></div>' +
+                    '<div><span style="font-size:12px;color:' + color + ';font-weight:bold;">主导:' + escapeHtml(s.dominant_emotion) + ' | 负面率:' + s.negative_pct + '%</span></div></div>';
+            });
+            html += '<div style="margin-top:14px;text-align:right;"><button class="btn small" onclick="exportStudentEmotionCSV()"><i class="fa-solid fa-download"></i> 导出情绪概况 CSV</button></div>';
+        } else {
+            html += '<div class="empty-state" style="margin-top:20px;">暂无学生对话数据</div>';
+        }
+
+        body.innerHTML = html;
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+function exportStudentEmotionCSV() {
+    if (!studentsCache || studentsCache.length === 0) { alert('暂无学生数据'); return; }
+    const rows = [['学号','姓名','专业','状态']];
+    studentsCache.forEach(s => {
+        rows.push([s.username, s.real_name, s.major || '', '管辖学生']);
+    });
+    downloadCSV('青听_学生名单_' + new Date().toISOString().slice(0,10) + '.csv', rows);
+}
+function downloadCSV(filename, rows) {
+    const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+// ===== 学生列表（搜索 + 风险标签筛选） =====
+let studentFilter = { kw: '', risk: 'all' };
+async function loadStudents() {
+    const data = await request(API + '/counselor/my-students');
+    return data.students || [];
+}
+async function showStudentList() {
+    openModal('studentListModal');
+    const body = document.getElementById('studentListBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        studentsCache = await loadStudents();
+        renderStudentList();
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+function renderStudentList() {
+    const body = document.getElementById('studentListBody');
+    if (!studentsCache || studentsCache.length === 0) {
+        body.innerHTML = '<div class="empty-state">暂无管辖学生</div>';
+        return;
+    }
+    let html = '<div class="search-bar">' +
+        '<input type="text" id="stuSearch" placeholder="搜索学号 / 姓名 / 专业" value="' + escapeHtml(studentFilter.kw) + '" oninput="onStudentSearch(this.value)">' +
+        '<select id="stuRiskFilter" style="width:auto;" onchange="onStudentRiskFilter(this.value)">' +
+            '<option value="all"' + (studentFilter.risk === 'all' ? ' selected' : '') + '>全部</option>' +
+            '<option value="risk"' + (studentFilter.risk === 'risk' ? ' selected' : '') + '>⚠ 有风险标签</option>' +
+            '<option value="normal"' + (studentFilter.risk === 'normal' ? ' selected' : '') + '>正常</option>' +
+        '</select>' +
+        '<button class="btn" onclick="exportStudentListCSV()" title="导出CSV"><i class="fa-solid fa-download"></i></button>' +
+        '</div>';
+    // 计算风险标签（从预警数据）
+    const alertIds = new Set((alertData?.alerts || []).map(a => a.student_id));
+    let list = studentsCache.filter(s => {
+        const kw = studentFilter.kw.trim().toLowerCase();
+        const kwOk = !kw || (s.username && s.username.toLowerCase().includes(kw)) || (s.real_name && s.real_name.toLowerCase().includes(kw)) || (s.major && s.major.toLowerCase().includes(kw));
+        const isAlert = alertIds.has(s.id);
+        const riskOk = studentFilter.risk === 'all' || (studentFilter.risk === 'risk' && isAlert) || (studentFilter.risk === 'normal' && !isAlert);
+        return kwOk && riskOk;
+    });
+    html += '<p style="margin-bottom:12px;color:#166534;">共 <strong>' + list.length + '</strong> 名学生' + (studentFilter.risk === 'risk' ? '（含风险）' : '') + '</p>';
+    if (list.length === 0) {
+        html += '<div class="empty-state">未找到匹配学生</div>';
+    } else {
+        list.forEach(s => {
+            const isAlert = alertIds.has(s.id);
+            const riskTag = isAlert ? '<span class="tag tag-danger">预警</span>' : '<span class="tag tag-success">正常</span>';
+            html += '<div class="student-row" onclick="showStudentDetail(' + s.id + ')">' +
+                '<div><span class="name">' + escapeHtml(s.real_name) + '</span> <span style="font-size:12px;opacity:0.6;">' + escapeHtml(s.username) + '</span> ' + riskTag + '</div>' +
+                '<div class="info">' + escapeHtml(s.department) + ' · ' + escapeHtml(s.major) + '</div></div>';
+        });
+    }
+    body.innerHTML = html;
+}
+function onStudentSearch(v) { studentFilter.kw = v; renderStudentList(); }
+function onStudentRiskFilter(v) { studentFilter.risk = v; renderStudentList(); }
+function exportStudentListCSV() {
+    if (!studentsCache || studentsCache.length === 0) { alert('暂无学生数据'); return; }
+    const alertIds = new Set((alertData?.alerts || []).map(a => a.student_id));
+    const rows = [['学号','姓名','学院','专业','状态']];
+    studentsCache.forEach(s => {
+        rows.push([s.username, s.real_name, s.department || '', s.major || '', alertIds.has(s.id) ? '预警' : '正常']);
+    });
+    downloadCSV('青听_管辖学生_' + new Date().toISOString().slice(0,10) + '.csv', rows);
+}
+
+// ===== 学生详情 =====
+async function showStudentDetail(studentId) {
+    openModal('studentDetailModal');
+    const body = document.getElementById('studentDetailBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        const [data, psych] = await Promise.all([
+            request(API + '/counselor/student/' + studentId + '/detail'),
+            request(API + '/counselor/student/' + studentId + '/psych-analysis').catch(() => null)
+        ]);
+        let html = '<div style="margin-bottom:16px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;">' +
+            '<h4 style="color:#14532d;">' + escapeHtml(data.real_name) + '</h4>' +
+            '<button class="btn small primary" onclick="showInterventionAdvice(' + studentId + ')"><i class="fa-solid fa-hand-holding-medical"></i> AI 干预建议</button>' +
+            '</div>' +
+            '<p style="font-size:13px;color:#166534;">学号：' + escapeHtml(data.username) + ' | ' + escapeHtml(data.department) + ' · ' + escapeHtml(data.major) + '</p>' +
+            '<p style="font-size:12px;color:#999;">档案ID：' + escapeHtml(data.growth_profile_id) + '</p></div>';
+
+        // 情绪趋势图
+        html += '<div class="chart-wrap"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;">' +
+            '<span style="font-size:14px;font-weight:600;color:#14532d;"><i class="fa-solid fa-chart-line" style="color:#16a34a;margin-right:6px;"></i>情绪趋势</span>' +
+            '<div class="flex-row">' +
+                '<button class="tab-btn active" id="trend7Btn" onclick="loadEmotionTrend(' + studentId + ', 7)">7天</button>' +
+                '<button class="tab-btn" id="trend30Btn" onclick="loadEmotionTrend(' + studentId + ', 30)">30天</button>' +
+            '</div></div>' +
+            '<canvas id="emotionTrendCanvas" style="width:100%;height:180px;"></canvas>' +
+            '<div class="chart-legend"><span><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:50%;"></span> 情绪指数</span><span style="color:#999;">数值越高情绪越积极</span></div>' +
+            '</div>';
+        loadEmotionTrend(studentId, 7);
+
+        // 心理分析摘要
+        if (psych && psych.total_messages > 0) {
+            const negEmotions = ['悲伤','焦虑','愤怒','恐惧','低落'];
+            const isNeg = negEmotions.includes(psych.dominant_emotion);
+            html += '<div style="background:#f0fdf4;border-radius:12px;padding:16px;margin-bottom:16px;border-left:3px solid ' + (isNeg ? '#f59e0b' : '#22c55e') + ';">' +
+                '<h4 style="color:#14532d;margin-bottom:10px;font-size:14px;"><i class="fa-solid fa-heart-pulse" style="margin-right:8px;color:#22c55e;"></i>AI心理分析摘要</h4>' +
+                '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">' +
+                '<div style="background:white;padding:10px;border-radius:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:' + (psych.emotion_index >= 60 ? '#15803d' : psych.emotion_index >= 40 ? '#f59e0b' : '#dc2626') + ';">' + (psych.emotion_index ?? '-') + '</div><div style="font-size:11px;color:#999;">情绪指数</div></div>' +
+                '<div style="background:white;padding:10px;border-radius:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:#15803d;">' + escapeHtml(psych.dominant_emotion) + '</div><div style="font-size:11px;color:#999;">主导情绪</div></div>' +
+                '<div style="background:white;padding:10px;border-radius:10px;text-align:center;"><div style="font-size:20px;font-weight:800;color:#15803d;">' + psych.late_night_count + '</div><div style="font-size:11px;color:#999;">深夜倾诉</div></div>' +
+                '</div>' +
+                '<p style="font-size:13px;color:#14532d;margin:0;">' + escapeHtml(psych.ai_summary) + '</p>' +
+                '<div style="margin-top:10px;"><a href="student_profile.html?student_id=' + studentId + '" target="_blank" style="font-size:12px;color:#16a34a;text-decoration:underline;">查看完整档案 →</a></div>' +
+                '</div>';
+        } else {
+            html += '<div style="background:#f0fdf4;border-radius:12px;padding:14px;margin-bottom:16px;text-align:center;font-size:13px;color:#999;">' +
+                '<i class="fa-solid fa-chart-simple" style="margin-right:6px;"></i>暂无AI心理分析数据（该生尚未使用AI树洞）' +
+                '<div style="margin-top:8px;"><a href="student_profile.html?student_id=' + studentId + '" target="_blank" style="font-size:12px;color:#16a34a;text-decoration:underline;">查看完整档案 →</a></div>' +
+                '</div>';
+        }
+
+        // 风险标签展示（隐私保护：不显示对话原文）
+        html += '<h4 style="color:#14532d;margin-bottom:10px;"><i class="fa-solid fa-shield-halved" style="margin-right:8px;color:#f59e0b;"></i>风险标签</h4>';
+        if (data.conversation_records && data.conversation_records.length > 0) {
+            const allTags = [];
+            data.conversation_records.forEach(r => {
+                if (r.tags) {
+                    r.tags.split(/[,，、]/).map(t => t.trim()).filter(t => t).forEach(t => {
+                        if (!allTags.includes(t)) allTags.push(t);
+                    });
+                }
+            });
+            if (allTags.length > 0) {
+                html += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">';
+                allTags.forEach(tag => {
+                    const isRisk = ['焦虑','抑郁','低落','愤怒','恐惧','悲伤','压力','崩溃','绝望','孤独','自伤','自杀','失眠','烦躁'].some(k => tag.includes(k));
+                    const color = isRisk ? '#dc2626' : '#f59e0b';
+                    const bg = isRisk ? '#fef2f2' : '#fffbeb';
+                    html += '<span style="padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;background:' + bg + ';color:' + color + ';border:1px solid ' + (isRisk ? '#fecaca' : '#fde68a') + ';">' + escapeHtml(tag) + '</span>';
+                });
+                html += '</div>';
+            } else {
+                html += '<div style="padding:12px;background:#f0fdf4;border-radius:10px;text-align:center;font-size:13px;color:#166534;margin-bottom:16px;">暂无风险标签</div>';
+            }
+        } else {
+            html += '<div style="padding:12px;background:#f0fdf4;border-radius:10px;text-align:center;font-size:13px;color:#166534;margin-bottom:16px;">暂无风险标签</div>';
+        }
+        html += '<div style="font-size:12px;color:#999;margin-bottom:16px;padding:10px;background:#f9fafb;border-radius:8px;"><i class="fa-solid fa-lock" style="margin-right:4px;"></i> 为保护学生隐私，对话原文不对外展示，仅显示风险标签</div>';
+
+        // 谈话记录列表
+        html += '<h4 style="color:#14532d;margin-bottom:10px;"><i class="fa-solid fa-clock-rotate-left" style="margin-right:8px;color:#16a34a;"></i>谈话记录</h4>';
+        if (data.conversation_records && data.conversation_records.length > 0) {
+            data.conversation_records.forEach(r => {
+                html += '<div class="record-item"><div>' + escapeHtml(r.content) + '</div>' +
+                    (r.tags ? '<div class="tags">' + escapeHtml(r.tags) + '</div>' : '') +
+                    '<div class="time">' + formatTime(r.time) + '</div></div>';
+            });
+        } else {
+            html += '<div style="padding:12px;background:#f0fdf4;border-radius:10px;text-align:center;font-size:13px;color:#166534;margin-bottom:16px;">暂无谈话记录</div>';
+        }
+
+        html += '<button class="action-btn" onclick="openAddRecord(' + studentId + ',\'' + escapeHtml(data.real_name).replace(/'/g,"\\'") + '\')">' +
+            '<i class="fa-solid fa-plus"></i> 新增谈话记录</button>';
+        body.innerHTML = html;
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+
+// ===== 情绪趋势图（7/30天折线图） =====
+async function loadEmotionTrend(studentId, days) {
+    // 切换按钮状态
+    document.querySelectorAll('#trend7Btn, #trend30Btn').forEach(b => b.classList.remove('active'));
+    const btn = document.getElementById('trend' + days + 'Btn');
+    if (btn) btn.classList.add('active');
+    try {
+        const data = await request(API + '/counselor/emotion-trend/' + studentId + '?days=' + days);
+        drawEmotionTrend(data.points || []);
+    } catch(e) {
+        drawEmotionTrend([]);
+    }
+}
+function drawEmotionTrend(points) {
+    const canvas = document.getElementById('emotionTrendCanvas');
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 300;
+    const h = canvas.clientHeight || 180;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    if (!points || points.length === 0) {
+        ctx.fillStyle = '#999';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无情绪数据', w/2, h/2);
+        return;
+    }
+
+    const pad = { l: 34, r: 14, t: 14, b: 26 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const n = points.length;
+    const minIdx = 10, maxIdx = 100;
+
+    // 网格线
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const y = pad.t + ph - (i / 4) * ph;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = '#9ca3af'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(minIdx + (i/4)*(maxIdx-minIdx))), pad.l - 6, y + 4);
+    }
+
+    // 数据点
+    const xs = points.map((_, i) => pad.l + (n === 1 ? pw/2 : i * pw/(n-1)));
+    const ys = points.map(p => {
+        if (p.index == null) return null;
+        return pad.t + ph - ((p.index - minIdx) / (maxIdx - minIdx)) * ph;
+    });
+
+    // 连线
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < n; i++) {
+        if (ys[i] == null) { started = false; continue; }
+        if (!started) { ctx.moveTo(xs[i], ys[i]); started = true; }
+        else ctx.lineTo(xs[i], ys[i]);
+    }
+    ctx.stroke();
+
+    // 数据点圆圈
+    for (let i = 0; i < n; i++) {
+        if (ys[i] == null) continue;
+        ctx.beginPath(); ctx.arc(xs[i], ys[i], 3, 0, Math.PI*2);
+        ctx.fillStyle = '#15803d'; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    // X轴日期（隔几个显示）
+    const step = Math.max(1, Math.ceil(n / 7));
+    for (let i = 0; i < n; i += step) {
+        const date = (points[i].date || '').slice(5);
+        ctx.fillStyle = '#9ca3af'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(date, xs[i], h - 8);
+    }
+}
+
+// ===== AI 干预建议 =====
+async function showInterventionAdvice(studentId) {
+    openModal('alertModal');
+    document.getElementById('alertModalBody').innerHTML = '<div class="loading">AI 正在生成干预建议...</div>';
+    try {
+        const data = await request(API + '/counselor/intervention-advice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ student_id: studentId })
+        });
+        const rlColor = data.risk_level === '高风险' ? '#dc2626' : data.risk_level === '中等关注' ? '#f59e0b' : '#22c55e';
+        let html = '<div style="font-size:13px;font-weight:600;color:#14532d;margin-bottom:12px;">' +
+            '<i class="fa-solid fa-hand-holding-medical" style="color:#16a34a;margin-right:8px;"></i>AI 个性化干预方案</div>';
+        html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">' +
+            '<span style="font-size:13px;color:#166534;">风险等级：</span>' +
+            '<span class="tag" style="background:' + rlColor + ';color:#fff;border:none;font-weight:600;">' + escapeHtml(data.risk_level || '中等关注') + '</span>' +
+            '<span style="font-size:11px;color:#999;">' + (data.ok ? '' : '（AI 暂不可用，使用通用建议）') + '</span></div>';
+        html += '<div style="padding:12px;background:#f0fdf4;border-radius:12px;border-left:3px solid #16a34a;margin-bottom:14px;font-size:14px;color:#14532d;">' + escapeHtml(data.advice) + '</div>';
+        html += '<div style="font-size:13px;font-weight:600;color:#14532d;margin-bottom:8px;">✅ 应该做：</div>';
+        html += '<ul style="font-size:13px;color:#166534;line-height:2;margin-bottom:12px;">';
+        (data.should_do || []).forEach(a => html += '<li><i class="fa-solid fa-circle-check" style="color:#22c55e;font-size:10px;margin-right:6px;"></i>' + escapeHtml(a) + '</li>');
+        html += '</ul>';
+        html += '<div style="font-size:13px;font-weight:600;color:#14532d;margin-bottom:8px;">⛔ 应避免：</div>';
+        html += '<ul style="font-size:13px;color:#92400e;line-height:2;margin-bottom:12px;">';
+        (data.avoid || []).forEach(a => html += '<li><i class="fa-solid fa-circle-xmark" style="color:#f59e0b;font-size:10px;margin-right:6px;"></i>' + escapeHtml(a) + '</li>');
+        html += '</ul>';
+        html += '<div style="padding:10px 12px;background:#fef2f2;border-radius:10px;font-size:12px;color:#991b1b;">' +
+            '<i class="fa-solid fa-phone" style="margin-right:4px;"></i> ' + escapeHtml(data.referral) + '</div>';
+        html += '<div style="margin-top:14px;text-align:right;">' +
+            '<button class="btn small" onclick="closeModal(\'alertModal\')">关闭</button></div>';
+        document.getElementById('alertModalBody').innerHTML = html;
+    } catch(e) {
+        document.getElementById('alertModalBody').innerHTML = '<div class="empty-state" style="color:#dc2626;">生成失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+
+// ===== 新增谈话记录 =====
+function openAddRecord(studentId, name) {
+    document.getElementById('recordStudentId').value = studentId;
+    document.getElementById('recordStudentName').textContent = name;
+    document.getElementById('recordContent').value = '';
+    document.getElementById('recordTags').value = '';
+    document.getElementById('recordState').value = '';
+    document.getElementById('aiMinutesPreview').style.display = 'none';
+    document.getElementById('aiApplyBtn').style.display = 'none';
+    openModal('addRecordModal');
+}
+
+// AI 辅助纪要
+let aiMinutesResult = null;
+async function aiGenerateMinutes() {
+    const content = document.getElementById('recordContent').value.trim();
+    if (!content) { alert('请先输入谈话内容'); return; }
+    const btn = document.getElementById('aiMinutesBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 生成中...';
+    try {
+        aiMinutesResult = await request(API + '/counselor/conversation-record/ai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ content })
+        });
+        const preview = document.getElementById('aiMinutesPreview');
+        if (aiMinutesResult.tags || aiMinutesResult.summary || aiMinutesResult.suggestions) {
+            preview.style.display = 'block';
+            preview.innerHTML =
+                (aiMinutesResult.tags ? '<div><b>标签：</b>' + escapeHtml(aiMinutesResult.tags) + '</div>' : '') +
+                (aiMinutesResult.summary ? '<div><b>摘要：</b>' + escapeHtml(aiMinutesResult.summary) + '</div>' : '') +
+                (aiMinutesResult.suggestions ? '<div><b>建议：</b>' + escapeHtml(aiMinutesResult.suggestions) + '</div>' : '');
+            document.getElementById('aiApplyBtn').style.display = 'block';
+        } else {
+            preview.style.display = 'block';
+            preview.innerHTML = 'AI 生成失败，请手动填写。';
+            document.getElementById('aiApplyBtn').style.display = 'none';
+        }
+    } catch(e) {
+        const preview = document.getElementById('aiMinutesPreview');
+        preview.style.display = 'block';
+        preview.innerHTML = 'AI 生成失败：' + escapeHtml(String(e));
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> AI 辅助生成纪要';
+    }
+}
+function fillAiMinutes() {
+    if (!aiMinutesResult) return;
+    if (aiMinutesResult.tags && !document.getElementById('recordTags').value) {
+        document.getElementById('recordTags').value = aiMinutesResult.tags.replace(/、/g, ',');
+    }
+    if (aiMinutesResult.summary) {
+        // 摘要追加到内容末尾作为纪要
+        const content = document.getElementById('recordContent');
+        content.value = content.value.trim() + '\n\n【AI纪要】' + aiMinutesResult.summary;
+    }
+    document.getElementById('aiMinutesPreview').style.display = 'none';
+    document.getElementById('aiApplyBtn').style.display = 'none';
+}
+
+async function submitRecord() {
+    const studentId = document.getElementById('recordStudentId').value;
+    const content = document.getElementById('recordContent').value.trim();
+    const tags = document.getElementById('recordTags').value.trim();
+    const state = document.getElementById('recordState').value.trim();
+    if (!content) { alert('请输入谈话内容'); return; }
+    try {
+        // 使用 JSON body 提交（修复 query string 解析失败的问题）
+        const body = { student_id: Number(studentId), content };
+        if (tags) body.tags = tags;
+        if (state) body.student_state = state;
+        const res = await fetch(API + '/counselor/conversation-record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify(body)
+        });
+        if (res.status === 401 || res.status === 403) {
+            alert('登录已过期或权限不足，请重新登录');
+            sessionStorage.clear();
+            window.location.href = 'login.html';
+            return;
+        }
+        if (!res.ok) {
+            const text = await res.text().catch(() => '保存失败');
+            throw new Error(text.slice(0, 200));
+        }
+        closeModal('addRecordModal');
+        alert('谈话记录已保存！');
+        showStudentDetail(studentId);
+    } catch(e) {
+        alert('保存失败：' + e.message);
+    }
+}
+
+// ===== 跟进任务 / 待回访 =====
+async function loadFollowUps() {
+    const data = await request(API + '/counselor/follow-ups');
+    return data.tasks || [];
+}
+let followFilter = 'pending';
+async function showFollowUpModal() {
+    openModal('followUpModal');
+    const body = document.getElementById('followUpBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        followUpTasks = await loadFollowUps();
+        renderFollowUpBody();
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+function renderFollowUpBody() {
+    const body = document.getElementById('followUpBody');
+    const tasks = followUpTasks || [];
+    const pending = tasks.filter(t => t.status === 'pending');
+    const done = tasks.filter(t => t.status === 'done');
+    let html = '<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">' +
+        '<div style="flex:1;min-width:100px;padding:12px;background:#fffbeb;border-radius:10px;border:1px solid #fde68a;text-align:center;">' +
+            '<div style="font-size:24px;font-weight:bold;color:#f59e0b;">' + pending.length + '</div><div style="font-size:12px;color:#92400e;">待处理</div></div>' +
+        '<div style="flex:1;min-width:100px;padding:12px;background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0;text-align:center;">' +
+            '<div style="font-size:24px;font-weight:bold;color:#22c55e;">' + done.length + '</div><div style="font-size:12px;color:#166534;">已完成</div></div>' +
+        '</div>';
+
+    // 新增表单
+    html += '<div style="background:#f0fdf4;border-radius:14px;padding:16px;margin-bottom:16px;border:1px dashed #bbf7d0;">' +
+        '<div style="font-size:14px;font-weight:600;color:#14532d;margin-bottom:10px;"><i class="fa-solid fa-plus" style="color:#16a34a;margin-right:6px;"></i>新建跟进任务</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<select id="followStudentSel" style="width:auto;flex:1;min-width:140px;">' +
+                '<option value="">选择学生...</option>' +
+                (studentsCache.map(s => '<option value="' + s.id + '">' + escapeHtml(s.real_name) + ' (' + escapeHtml(s.username) + ')</option>').join('')) +
+            '</select>' +
+            '<select id="followTypeSel" style="width:auto;">' +
+                '<option value="回访">回访</option><option value="谈话">谈话</option><option value="转介">转介</option><option value="其他">其他</option>' +
+            '</select>' +
+        '</div>' +
+        '<input type="text" id="followNoteInput" placeholder="任务说明（如：本周内完成情绪回访）" style="margin-bottom:8px;">' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
+            '<span style="font-size:13px;color:#166534;">截止日期</span>' +
+            '<input type="date" id="followDueInput" style="width:auto;flex:1;">' +
+            '<button class="btn primary" onclick="createFollowUp()" style="white-space:nowrap;"><i class="fa-solid fa-check"></i> 创建</button>' +
+        '</div></div>';
+
+    // Tab
+    html += '<div class="tabs">' +
+        '<button class="tab-btn ' + (followFilter === 'pending' ? 'active' : '') + '" onclick="switchFollowTab(\'pending\')">待处理 (' + pending.length + ')</button>' +
+        '<button class="tab-btn ' + (followFilter === 'done' ? 'active' : '') + '" onclick="switchFollowTab(\'done\')">已完成 (' + done.length + ')</button>' +
+        '<button class="tab-btn ' + (followFilter === 'all' ? 'active' : '') + '" onclick="switchFollowTab(\'all\')">全部 (' + tasks.length + ')</button>' +
+        '</div>';
+
+    const list = followFilter === 'pending' ? pending : followFilter === 'done' ? done : tasks;
+    if (list.length === 0) {
+        html += '<div class="empty-state"><i class="fa-solid fa-calendar-check" style="font-size:40px;color:#22c55e;"></i><p style="margin-top:10px;">当前分类暂无任务</p></div>';
+    } else {
+        list.forEach(t => {
+            const overdue = t.status === 'pending' && t.due_date && t.due_date < new Date().toISOString().slice(0,10);
+            const due = t.due_date ? (overdue ? '<span style="color:#dc2626;font-weight:600;">已逾期 ' + t.due_date + '</span>' : '截止 ' + t.due_date) : '无截止日期';
+            html += '<div class="task-row">' +
+                '<div class="task-main">' +
+                    '<div class="task-title">' + escapeHtml(t.student_name || '未知') + ' <span class="tag ' + (t.status === 'done' ? 'tag-success' : 'tag-warning') + '" style="font-size:11px;">' + escapeHtml(t.task_type || '回访') + '</span></div>' +
+                    (t.note ? '<div style="font-size:12px;color:#92400e;margin-top:2px;">' + escapeHtml(t.note) + '</div>' : '') +
+                    '<div class="task-meta">' + due + ' · 创建于 ' + formatDate(t.create_time) + '</div>' +
+                '</div>' +
+                '<div class="task-actions">' +
+                    (t.status === 'pending' ? '<button class="icon-btn done" title="标记完成" onclick="completeFollowUp(' + t.id + ')"><i class="fa-solid fa-check"></i></button>' : '') +
+                    '<button class="icon-btn del" title="删除" onclick="deleteFollowUp(' + t.id + ')"><i class="fa-solid fa-trash"></i></button>' +
+                '</div></div>';
+        });
+    }
+    body.innerHTML = html;
+}
+function switchFollowTab(tab) { followFilter = tab; renderFollowUpBody(); }
+async function createFollowUp() {
+    const studentId = document.getElementById('followStudentSel').value;
+    const note = document.getElementById('followNoteInput').value.trim();
+    const due = document.getElementById('followDueInput').value;
+    if (!studentId) { alert('请选择学生'); return; }
+    if (!note) { alert('请输入任务说明'); return; }
+    const student = studentsCache.find(s => s.id === Number(studentId));
+    try {
+        await request(API + '/counselor/follow-ups', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                student_id: Number(studentId),
+                student_name: student ? student.real_name : '',
+                task_type: document.getElementById('followTypeSel').value,
+                note,
+                due_date: due
+            })
+        });
+        followUpTasks = await loadFollowUps();
+        renderFollowUpBody();
+        renderAll();
+    } catch(e) { alert('创建失败：' + e.message); }
+}
+async function completeFollowUp(id) {
+    try {
+        await request(API + '/counselor/follow-ups/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ status: 'done' })
+        });
+        followUpTasks = await loadFollowUps();
+        renderFollowUpBody();
+        renderAll();
+    } catch(e) { alert('操作失败'); }
+}
+async function deleteFollowUp(id) {
+    if (!confirm('确定删除该跟进任务？')) return;
+    try {
+        await request(API + '/counselor/follow-ups/' + id, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+        followUpTasks = await loadFollowUps();
+        renderFollowUpBody();
+        renderAll();
+    } catch(e) { alert('删除失败'); }
+}
+
+// ===== 演练场数据洞察 =====
+async function updateRoleplayCard() {
+    try {
+        const data = await request(API + '/counselor/roleplay-stats');
+        document.getElementById('roleplayStats').innerHTML =
+            '<li><span class="label">演练次数</span><span class="value">' + (data.total_sessions || 0) + ' 次</span></li>' +
+            '<li><span class="label">参与学生</span><span class="value">' + (data.active_students || 0) + ' 人</span></li>' +
+            '<li><span class="label">平均评分</span><span class="value">' + (data.avg_score || 0) + ' 分</span></li>';
+    } catch(e) {}
+}
+async function showRoleplayModal() {
+    openModal('roleplayModal');
+    const body = document.getElementById('roleplayBody');
+    body.innerHTML = '<div class="loading">加载中...</div>';
+    try {
+        const data = await request(API + '/counselor/roleplay-stats');
+        let html = '<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#f5f3ff;border-radius:10px;border:1px solid #ddd6fe;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#7c3aed;">' + (data.total_sessions || 0) + '</div><div style="font-size:12px;color:#6d28d9;">演练次数</div></div>' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#f5f3ff;border-radius:10px;border:1px solid #ddd6fe;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#7c3aed;">' + (data.active_students || 0) + '</div><div style="font-size:12px;color:#6d28d9;">参与学生</div></div>' +
+            '<div style="flex:1;min-width:100px;padding:12px;background:#f5f3ff;border-radius:10px;border:1px solid #ddd6fe;text-align:center;">' +
+                '<div style="font-size:24px;font-weight:bold;color:#7c3aed;">' + (data.avg_score || 0) + '</div><div style="font-size:12px;color:#6d28d9;">平均评分</div></div>' +
+            '</div>';
+        // 场景分布
+        if (data.scenario_types && data.scenario_types.length > 0) {
+            html += '<h4 style="color:#14532d;margin-bottom:10px;">场景分布</h4>';
+            data.scenario_types.forEach(([name, count]) => {
+                const max = data.scenario_types[0][1] || 1;
+                const pct = Math.round(count / max * 100);
+                html += '<div style="margin-bottom:6px;">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:13px;color:#166534;margin-bottom:2px;">' +
+                    '<span>' + escapeHtml(name) + '</span><span>' + count + ' 次</span></div>' +
+                    '<div style="height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;">' +
+                    '<div style="height:100%;width:' + pct + '%;background:#8b5cf6;border-radius:3px;"></div></div></div>';
+            });
+        }
+        // 难度分布
+        const dd = data.difficulty_dist || {};
+        if (Object.keys(dd).length > 0) {
+            const ddMap = { easy: '轻松', real: '真实', hard: '困难' };
+            html += '<h4 style="color:#14532d;margin:16px 0 10px;">难度分布</h4><div style="display:flex;gap:8px;flex-wrap:wrap;">';
+            Object.entries(dd).forEach(([k, v]) => {
+                html += '<span class="tag" style="background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;">' + (ddMap[k] || k) + ': ' + v + '</span>';
+            });
+            html += '</div>';
+        }
+        // 最近演练
+        if (data.recent && data.recent.length > 0) {
+            html += '<h4 style="color:#14532d;margin:16px 0 10px;">最近演练</h4>';
+            data.recent.slice(0, 10).forEach(r => {
+                html += '<div class="record-item" style="font-size:13px;">' +
+                    '<b>' + escapeHtml(r.real_name) + '</b> <span style="font-size:12px;color:#999;">' + formatTime(r.time) + '</span>' +
+                    '<div>' + escapeHtml(r.scenario) + '</div>' +
+                    '<div class="tags">难度:' + escapeHtml(r.difficulty) + ' | 轮次:' + r.rounds + ' | 评分:' + r.score + '</div></div>';
+            });
+        }
+        if (!data.total_sessions) {
+            html += '<div class="empty-state"><i class="fa-solid fa-people-arrows" style="font-size:40px;color:#7c3aed;"></i><p style="margin-top:10px;">暂无演练数据，学生尚未使用沟通演练场</p></div>';
+        }
+        body.innerHTML = html;
+    } catch(e) {
+        body.innerHTML = '<div class="empty-state" style="color:#dc2626;">加载失败：' + escapeHtml(String(e)) + '</div>';
+    }
+}
+
+// ===== WebSocket 实时预警 =====
+function connectWebSocket(counselorId) {
+    if (!counselorId) return;
+    const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = proto + window.location.host + '/ws/counselor/' + counselorId;
+    let ws = null;
+    let reconnectTimer = null;
+    let heartbeatTimer = null;
+
+    function connect() {
+        try {
+            ws = new WebSocket(wsUrl);
+        } catch(e) { scheduleReconnect(); return; }
+
+        ws.onopen = function() {
+            wsConnected = true;
+            console.log('[WebSocket] 实时通知已连接');
+            // 心跳保活
+            heartbeatTimer = setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send('ping');
+                }
+            }, 25000);
+        };
+
+        ws.onmessage = function(ev) {
+            try {
+                const msg = JSON.parse(ev.data);
+                if (msg.type === 'risk_alert') {
+                    handleRiskAlert(msg);
+                }
+            } catch(e) {}
+        };
+
+        ws.onclose = function() {
+            wsConnected = false;
+            if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+            scheduleReconnect();
+        };
+
+        ws.onerror = function() {
+            try { ws.close(); } catch(e) {}
+        };
+    }
+
+    function scheduleReconnect() {
+        if (reconnectTimer) return;
+        reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            connect();
+        }, 8000);
+    }
+
+    connect();
+}
+
+async function handleRiskAlert(msg) {
+    const level = msg.risk_level === '高' ? '高风险' : '中风险';
+    const studentName = msg.student_name || '学生';
+    const type = msg.alert_type || '情绪异常';
+    // 桌面通知
+    showDesktopNotification('🚨 ' + studentName + ' 触发' + level + '预警', type + '：' + (msg.message || ''));
+    // 铃铛动画
+    const bell = document.getElementById('bellBtn');
+    bell.classList.add('has-alert');
+    setTimeout(() => bell.classList.remove('has-alert'), 4000);
+    // 刷新数据
+    await autoRefresh();
+    // 刷新通知面板（如果打开）
+    const panel = document.getElementById('notifyPanel');
+    if (panel.classList.contains('show')) refreshNotifyPanel();
+}
+
+// 点击页面其他区域关闭通知面板
+document.addEventListener('click', function(e) {
+    const bell = document.getElementById('bellBtn');
+    const panel = document.getElementById('notifyPanel');
+    if (bell && panel && !bell.contains(e.target) && !panel.contains(e.target)) {
+        panel.classList.remove('show');
+    }
+});
+
+// ===== Prism Grid 鼠标交互网格（辅导员端） =====
+(function initPrismGrid() {
+    const canvas = document.getElementById('prismGrid');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let w, h, dpr;
+    let mouseX = -1000, mouseY = -1000;
+    let cells = [];
+    const palette = [
+        [22,101,52], [21,128,61], [5,150,105],
+        [22,163,74], [16,185,129], [6,95,70],
+    ];
+    const CELL_SIZE = 45, FADE_DURATION = 500, GLOW_RADIUS = 140;
+
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildGrid();
+    }
+
+    function buildGrid() {
+        cells = [];
+        const cols = Math.ceil(w / CELL_SIZE) + 1, rows = Math.ceil(h / CELL_SIZE) + 1;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                cells.push({
+                    x: c * CELL_SIZE, y: r * CELL_SIZE,
+                    alpha: 0,
+                    rgb: palette[Math.floor(Math.random() * palette.length)],
+                    fadeStart: 0,
+                    baseAlpha: Math.random() * 0.06 + 0.03
+                });
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, w, h);
+        const now = Date.now();
+        for (const cell of cells) {
+            const cx = cell.x + CELL_SIZE / 2, cy = cell.y + CELL_SIZE / 2;
+            const dx = mouseX - cx, dy = mouseY - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < GLOW_RADIUS) {
+                const intensity = 1 - dist / GLOW_RADIUS;
+                cell.alpha = Math.max(cell.alpha, intensity * 0.85);
+                cell.fadeStart = now;
+            }
+            if (cell.alpha > 0 && now - cell.fadeStart > FADE_DURATION) {
+                cell.alpha -= 0.04;
+                if (cell.alpha < 0) cell.alpha = 0;
+            }
+
+            const totalAlpha = cell.alpha + cell.baseAlpha;
+            if (totalAlpha > 0.008) {
+                const p = 1.5; const [r, g, b] = cell.rgb;
+                if (cell.alpha > 0.08) {
+                    ctx.fillStyle = `rgba(${r},${g},${b},${(cell.alpha * 0.22).toFixed(3)})`;
+                    ctx.fillRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                    ctx.strokeStyle = `rgba(${r},${g},${b},${(cell.alpha * 0.45).toFixed(3)})`;
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                } else {
+                    ctx.fillStyle = `rgba(${r},${g},${b},${(totalAlpha * 0.7).toFixed(3)})`;
+                    ctx.fillRect(cell.x + p, cell.y + p, CELL_SIZE - p*2, CELL_SIZE - p*2);
+                }
+            }
+        }
+        requestAnimationFrame(draw);
+    }
+
+    document.addEventListener('mousemove', function(e) { mouseX = e.clientX; mouseY = e.clientY; });
+    document.addEventListener('mouseleave', function() { mouseX = -1000; mouseY = -1000; });
+    document.addEventListener('touchmove', function(e) {
+        if (e.touches[0]) { mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; }
+    }, { passive: true });
+    document.addEventListener('touchend', function() { mouseX = -1000; mouseY = -1000; });
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        resize();
+        window.addEventListener('resize', resize);
+        draw();
+    }
+})();
+
+</script>
+
+</body>
+</html>

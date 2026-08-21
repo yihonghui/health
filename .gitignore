@@ -1,0 +1,54 @@
+# API 密钥与敏感配置
+api_key.conf
+
+# 数据库文件（不应提交到版本控制）
+*.db
+
+# SSL 证书（本地生成或正式证书均不提交）
+nginx/ssl/
+
+# 运行时数据目录
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# 日志
+*.log
+
+# 临时测试文件
+test_*.mp3
+test_*.pcm
+test_*.json
+extract_*.txt
+edge_*.txt
+tts_*.txt
+stability*.txt
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# =====================================================
+# 敏感内容（2026-08-21 与用户确认排除）
+# =====================================================
+
+# 真实学生心理健康对话 / AI 回复 dump
+python/_body.json
+python/_tmp_*.json
+python/_tmp_*.txt
+python/reply_dump.txt
+python/stream_dump.txt
+
+# API 安全审计 / AI 调用响应
+final_test_result.txt
+_test_result.txt
+
+# SSL / 私钥保险
+*.pem
+*.key
+.env.bak
+.env.local

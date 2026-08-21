@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI校园成长陪伴平台 - 登录</title>
+    <style>
+        /* 1. 全局样式与深海极光绿背景 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'PingFang SC', sans-serif; }
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #0a2e22, #05140f);
+            overflow: hidden;
+        }
+
+        /* ===== 粒子画布 ===== */
+        #particleCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* ===== 背景光晕（极光效果） ===== */
+        .aurora-blob {
+            position: fixed; border-radius: 50%; filter: blur(100px);
+            z-index: 0; pointer-events: none;
+            animation: auroraFloat 12s infinite ease-in-out alternate;
+        }
+        .aurora-1 {
+            top: -15%; left: -10%; width: 55vw; height: 55vw;
+            background: radial-gradient(circle, rgba(34,197,94,0.15), transparent 70%);
+            animation-duration: 18s;
+        }
+        .aurora-2 {
+            bottom: -20%; right: -10%; width: 50vw; height: 50vw;
+            background: radial-gradient(circle, rgba(16,185,129,0.12), transparent 70%);
+            animation-duration: 22s; animation-delay: -6s;
+        }
+        .aurora-3 {
+            top: 40%; left: 45%; width: 35vw; height: 35vw;
+            background: radial-gradient(circle, rgba(74,222,128,0.08), transparent 70%);
+            animation-duration: 26s; animation-delay: -12s;
+        }
+        @keyframes auroraFloat {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.7; }
+            33% { transform: translate(30px, -20px) scale(1.08) rotate(2deg); opacity: 0.9; }
+            66% { transform: translate(-20px, 25px) scale(0.95) rotate(-1deg); opacity: 0.6; }
+            100% { transform: translate(15px, 10px) scale(1.05) rotate(1deg); opacity: 0.8; }
+        }
+
+        /* 2. 毛玻璃登录卡片（增强版） */
+        .login-card {
+            width: 400px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 10px 40px rgba(0, 0, 0, 0.5),
+                0 0 60px rgba(34, 197, 94, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            text-align: center;
+            z-index: 10;
+            position: relative;
+            /* 入场动画：从下方浮入 + 缩放 */
+            opacity: 0;
+            transform: translateY(35px) scale(0.96);
+            animation: cardEntrance 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+        }
+        @keyframes cardEntrance {
+            from { opacity: 0; transform: translateY(35px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* 卡片边缘微光呼吸 */
+        .login-card::before {
+            content: '';
+            position: absolute; inset: -1px;
+            border-radius: 25px;
+            background: linear-gradient(
+                135deg,
+                rgba(34,197,94,0.2) 0%,
+                transparent 30%,
+                transparent 70%,
+                rgba(16,185,129,0.15) 100%
+            );
+            z-index: -1;
+            animation: cardGlow 6s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+        @keyframes cardGlow {
+            0% { opacity: 0.4; }
+            100% { opacity: 0.9; }
+        }
+
+        .login-card h2 { color: #4ade80; margin-bottom: 8px; font-size: 24px; letter-spacing: 1px; }
+        .login-card p { color: rgba(255, 255, 255, 0.55); font-size: 14px; margin-bottom: 28px; }
+
+        /* 3. 角色切换按钮组（增强） */
+        .role-switcher {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 14px;
+            padding: 5px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .role-btn {
+            flex: 1;
+            padding: 11px;
+            border: none;
+            border-radius: 11px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .role-btn::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .role-btn:hover::after { opacity: 1; }
+        .role-btn:hover { color: rgba(255, 255, 255, 0.8); }
+        .role-btn:active { transform: scale(0.95); }
+        .role-btn.active {
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 4px 18px rgba(34, 197, 94, 0.4), 0 0 20px rgba(34, 197, 94, 0.15);
+            transform: scale(1.02);
+        }
+
+        /* 4. 表单输入框（增强） */
+        .form-group { margin-bottom: 18px; text-align: left; position: relative; }
+        .form-group label {
+            color: rgba(255, 255, 255, 0.65); font-size: 12px;
+            margin-bottom: 6px; display: block; letter-spacing: 0.5px;
+            transition: color 0.3s;
+        }
+        .form-group:focus-within label { color: #4ade80; }
+        .form-group input {
+            width: 100%;
+            padding: 13px 16px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .form-group input:focus {
+            border-color: rgba(34, 197, 94, 0.6);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow:
+                0 0 0 3px rgba(34, 197, 94, 0.12),
+                0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+        .form-group input::placeholder { color: rgba(255, 255, 255, 0.25); transition: opacity 0.3s; }
+        .form-group input:focus::placeholder { opacity: 0.15; }
+
+        /* 5. 登录按钮（增强） */
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+        }
+        .login-btn::before {
+            content: '';
+            position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .login-btn:hover::before { left: 100%; }
+        .login-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(34, 197, 94, 0.45), 0 0 30px rgba(34, 197, 94, 0.15);
+        }
+        .login-btn:active { transform: scale(0.97) translateY(0); }
+        .login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+        /* 按钮加载态脉冲 */
+        .login-btn.loading {
+            background: linear-gradient(135deg, #16a34a, #059669);
+            animation: btnPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes btnPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+        }
+
+        /* 隐藏面板 */
+        .panel { display: none; }
+        .panel.active {
+            display: block;
+            animation: panelSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes panelSlideIn {
+            from { opacity: 0; transform: translateX(15px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* 错误提示抖动 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .error-shake { animation: shake 0.4s ease-in-out; }
+
+        /* 减少动画偏好 */
+        @media (prefers-reduced-motion: reduce) {
+            .login-card, .aurora-blob, .login-btn.loading,
+            .panel.active, .error-shake {
+                animation: none !important;
+                transition: opacity 0.2s !important;
+            }
+            .login-card { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态背景层 -->
+    <canvas id="particleCanvas"></canvas>
+    <div class="aurora-blob aurora-1"></div>
+    <div class="aurora-blob aurora-2"></div>
+    <div class="aurora-blob aurora-3"></div>
+
+    <div class="login-card">
+        <!-- 角色切换 -->
+        <div class="role-switcher">
+            <button class="role-btn active" onclick="switchRole('student')">🎓 学生登录</button>
+            <button class="role-btn" onclick="switchRole('counselor')">🛡️ 辅导员登录</button>
+        </div>
+
+        <!-- 学生登录面板 -->
+        <div id="studentPanel" class="panel active">
+            <h2>欢迎回来，同学</h2>
+            <p>你的专属AI成长伙伴已上线</p >
+            <div class="form-group">
+                <label>学号</label>
+                <input id="stuId" type="text" placeholder="请输入你的学号">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input id="stuPwd" type="password" placeholder="请输入密码">
+            </div>
+            <p id="loginError" style="color:#f87171;font-size:13px;display:none;margin-bottom:10px;"></p >
+            <button id="stuLoginBtn" class="login-btn" onclick="handleLogin('student')">进入成长空间</button>
+        </div>
+
+        <!-- 辅导员登录面板 -->
+        <div id="counselorPanel" class="panel">
+            <h2>辅导员工作台</h2>
+            <p>高效管理，守护每一位同学的成长</p >
+            <div class="form-group">
+                <label>教职工号</label>
+                <input id="counId" type="text" placeholder="请输入工号">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input id="counPwd" type="password" placeholder="请输入密码">
+            </div>
+            <p id="counError" style="color:#f87171;font-size:13px;display:none;margin-bottom:10px;"></p >
+            <button id="counLoginBtn" class="login-btn" onclick="handleLogin('counselor')">进入管理中心</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 粒子背景系统（密集点阵 + 流星 + 闪烁星） =====
+        (function initParticles() {
+            const canvas = document.getElementById('particleCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let shootingStars = [];
+            let twinkleStars = [];
+            let w, h, dpr;
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                w = window.innerWidth; h = window.innerHeight;
+                canvas.width = w * dpr; canvas.height = h * dpr;
+                canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                initParticleArray();
+                initTwinkleStars();
+            }
+
+            function initParticleArray() {
+                particles = [];
+                const gap = 22;
+                const cols = Math.ceil(w / gap) + 1;
+                const rows = Math.ceil(h / gap) + 1;
+                for (let i = 0; i < cols; i++) {
+                    for (let j = 0; j < rows; j++) {
+                        const baseX = i * gap + (gap / 2);
+                        const baseY = j * gap + (gap / 2);
+                        if (Math.random() > 0.15) {
+                            particles.push({
+                                x: baseX + (Math.random() - 0.5) * 8,
+                                y: baseY + (Math.random() - 0.5) * 8,
+                                r: Math.random() * 0.8 + 0.3,
+                                alpha: Math.random() * 0.4 + 0.12,
+                                pulse: Math.random() * Math.PI * 2,
+                                pulseSpeed: 0.015 + Math.random() * 0.02,
+                                driftX: (Math.random() - 0.5) * 0.35,
+                                driftY: (Math.random() - 0.5) * 0.25
+                            });
+                        }
+                    }
+                }
+            }
+
+            function initTwinkleStars() {
+                twinkleStars = [];
+                const count = Math.floor((w * h) / 35000);
+                for (let i = 0; i < count; i++) {
+                    twinkleStars.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 1.8 + 1.2,
+                        alpha: 0,
+                        targetAlpha: Math.random() * 0.7 + 0.3,
+                        phase: 'in',
+                        speed: 0.008 + Math.random() * 0.015,
+                        progress: Math.random(),
+                        hasCross: Math.random() > 0.6,
+                        crossLen: Math.random() * 6 + 4
+                    });
+                }
+            }
+
+            function spawnShootingStar() {
+                if (shootingStars.length >= 3) return;
+                const fromTop = Math.random() > 0.3;
+                shootingStars.push({
+                    x: fromTop ? Math.random() * w : w + 20,
+                    y: fromTop ? -20 : Math.random() * h * 0.5,
+                    length: 80 + Math.random() * 120,
+                    speed: 6 + Math.random() * 8,
+                    angle: fromTop ? (Math.PI / 4 + Math.random() * 0.3) : (Math.PI / 2.5 + Math.random() * 0.25),
+                    alpha: 1,
+                    life: 0,
+                    maxLife: 0.6 + Math.random() * 0.5,
+                    thickness: 1 + Math.random() * 1.2
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, w, h);
+
+                // 1. 普通点阵
+                for (const p of particles) {
+                    p.x += p.driftX; p.y += p.driftY;
+                    p.pulse += p.pulseSpeed;
+                    if (p.x < -5) p.x = w + 5; if (p.x > w + 5) p.x = -5;
+                    if (p.y < -5) p.y = h + 5; if (p.y > h + 5) p.y = -5;
+                    const a = p.alpha * (0.5 + 0.5 * Math.sin(p.pulse));
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(200,230,210,${a})`; ctx.fill();
+                }
+
+                // 2. 闪烁星
+                for (const s of twinkleStars) {
+                    s.progress += s.speed;
+                    if (s.phase === 'in') {
+                        s.alpha = s.targetAlpha * easeInOut(s.progress);
+                        if (s.progress >= 1) { s.progress = 0; s.phase = 'out'; }
+                    } else {
+                        s.alpha = s.targetAlpha * (1 - easeInOut(s.progress));
+                        if (s.progress >= 1) {
+                            s.progress = 0; s.phase = 'in';
+                            s.targetAlpha = Math.random() * 0.7 + 0.3;
+                            if (Math.random() > 0.7) { s.x = Math.random() * w; s.y = Math.random() * h; }
+                        }
+                    }
+                    // 清晰星体（无雾状光晕）
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(240,250,245,${s.alpha})`; ctx.fill();
+                    // 十字光芒（清晰锐利）
+                    if (s.hasCross && s.alpha > 0.3) {
+                        ctx.strokeStyle = `rgba(230,245,235,${s.alpha * 0.7})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x - s.crossLen, s.y); ctx.lineTo(s.x + s.crossLen, s.y);
+                        ctx.moveTo(s.x, s.y - s.crossLen); ctx.lineTo(s.x, s.y + s.crossLen);
+                        ctx.stroke();
+                    }
+                }
+
+                // 3. 流星
+                for (let i = shootingStars.length - 1; i >= 0; i--) {
+                    const ss = shootingStars[i];
+                    ss.life += 0.016;
+                    ss.x -= Math.cos(ss.angle) * ss.speed;
+                    ss.y += Math.sin(ss.angle) * ss.speed;
+                    const lifeRatio = ss.life / ss.maxLife;
+                    ss.alpha = lifeRatio < 0.7 ? 1 : 1 - ((lifeRatio - 0.7) / 0.3);
+                    const tailX = ss.x + Math.cos(ss.angle) * ss.length;
+                    const tailY = ss.y - Math.sin(ss.angle) * ss.length;
+                    const grad = ctx.createLinearGradient(ss.x, ss.y, tailX, tailY);
+                    grad.addColorStop(0, `rgba(220,240,230,${ss.alpha})`);
+                    grad.addColorStop(0.3, `rgba(200,230,210,${ss.alpha * 0.5})`);
+                    grad.addColorStop(1, `rgba(200,230,210,0)`);
+                    ctx.beginPath(); ctx.moveTo(ss.x, ss.y); ctx.lineTo(tailX, tailY);
+                    ctx.strokeStyle = grad; ctx.lineWidth = ss.thickness; ctx.lineCap = 'round';
+                    ctx.stroke();
+                    ctx.beginPath(); ctx.arc(ss.x, ss.y, ss.thickness * 0.8, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255,255,255,${ss.alpha})`; ctx.fill();
+                    if (ss.life > ss.maxLife || ss.x < -50 || ss.y > h + 50 || ss.x > w + 50) {
+                        shootingStars.splice(i, 1);
+                    }
+                }
+
+                if (Math.random() < 0.012) spawnShootingStar();
+                requestAnimationFrame(draw);
+            }
+
+            function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!prefersReducedMotion) {
+                resize();
+                window.addEventListener('resize', resize);
+                draw();
+            }
+        })();
+
+        // 切换角色面板
+        function switchRole(role) {
+            document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+            if (role === 'student') {
+                document.querySelectorAll('.role-btn')[0].classList.add('active');
+                document.getElementById('studentPanel').classList.add('active');
+            } else {
+                document.querySelectorAll('.role-btn')[1].classList.add('active');
+                document.getElementById('counselorPanel').classList.add('active');
+            }
+        }
+
+        // 真正的登录：调用后端 API 验证学号密码
+        async function handleLogin(role) {
+            const isStudent = role === 'student';
+            const username = document.getElementById(isStudent ? 'stuId' : 'counId').value.trim();
+            const password = document.getElementById(isStudent ? 'stuPwd' : 'counPwd').value.trim();
+            const errorEl = document.getElementById(isStudent ? 'loginError' : 'counError');
+            const btnEl = document.getElementById(isStudent ? 'stuLoginBtn' : 'counLoginBtn');
+
+            // 表单校验
+            if (!username) {
+                errorEl.textContent = isStudent ? '请输入学号' : '请输入工号';
+                errorEl.style.display = 'block';
+                return;
+            }
+            if (!password) {
+                errorEl.textContent = '请输入密码';
+                errorEl.style.display = 'block';
+                return;
+            }
+            errorEl.style.display = 'none';
+            btnEl.disabled = true;
+            btnEl.textContent = '登录中...';
+            btnEl.classList.add('loading');
+
+            try {
+                const resp = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await resp.json();
+
+                if (resp.ok) {
+                    // 登录成功：保存用户信息
+                    sessionStorage.setItem('token', data.access_token);
+                    sessionStorage.setItem('role', data.role);
+                    sessionStorage.setItem('profileId', data.growth_profile_id);
+                    sessionStorage.setItem('real_name', data.real_name || '');
+                    sessionStorage.setItem('username', username);
+                    // 同时保存到 localStorage（供树洞等子页面读取真实用户身份）
+                    localStorage.setItem('qingting_user', JSON.stringify({
+                        id: data.user_id,
+                        username: data.username || username,
+                        name: data.real_name || '',
+                        role: data.role || ''
+                    }));
+
+                    // 根据后端返回的角色进行路由
+                    const target = data.role === 'student' ? 'qingting.html' : 'counselor_dashboard.html';
+                    window.location.href = target;
+                } else {
+                    errorEl.textContent = data.detail || '学号或密码错误';
+                    errorEl.style.display = 'block';
+                    // 错误抖动效果
+                    const card = document.querySelector('.login-card');
+                    card.classList.remove('error-shake');
+                    void card.offsetWidth; // 触发 reflow
+                    card.classList.add('error-shake');
+                }
+            } catch (err) {
+                errorEl.textContent = '网络连接失败，请检查服务是否已启动';
+                errorEl.style.display = 'block';
+                const card = document.querySelector('.login-card');
+                card.classList.remove('error-shake');
+                void card.offsetWidth;
+                card.classList.add('error-shake');
+            } finally {
+                btnEl.disabled = false;
+                btnEl.textContent = isStudent ? '进入成长空间' : '进入管理中心';
+                btnEl.classList.remove('loading');
+            }
+        }
+
+        // 回车键快速登录
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const activePanel = document.querySelector('.panel.active');
+                if (activePanel.id === 'studentPanel') handleLogin('student');
+                else handleLogin('counselor');
+            }
+        });
+    </script>
+</body>
+</html>

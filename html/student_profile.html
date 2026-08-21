@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青听 - 学生成长档案</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- 全局样式：严格继承绿色微风基调 --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif; 
+            background-color: #f0fdf4; 
+            color: #14532d; 
+            line-height: 1.6; 
+            min-height: 100vh; 
+        }
+
+        /* --- 顶部导航栏 --- */
+        header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(20, 83, 45, 0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar {
+            max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 30px;
+        }
+        .logo { font-size: 28px; font-weight: 800; color: #166534; display: flex; align-items: center; gap: 12px; letter-spacing: 3px; }
+        .logo i { color: #22c55e; font-size: 24px; }
+        .back-btn { 
+            display: flex; align-items: center; gap: 8px; color: #166534; 
+            text-decoration: none; font-weight: 500; transition: 0.3s; 
+        }
+        .back-btn:hover { color: #22c55e; }
+
+        /* --- 主内容区布局 --- */
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+        .profile-layout { display: grid; grid-template-columns: 350px 1fr; gap: 30px; }
+
+        /* --- 通用卡片样式 --- */
+        .card {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(15px);
+            padding: 30px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 30px rgba(20, 83, 45, 0.08); transition: all 0.4s ease;
+            position: relative; overflow: hidden; margin-bottom: 25px;
+        }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, #22c55e, #86efac); opacity: 0.8; }
+        .card h3 { margin-bottom: 20px; font-size: 20px; color: #14532d; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .card h3 i { color: #22c55e; }
+
+        /* --- 左侧：学生基础信息卡 --- */
+        .profile-header { text-align: center; padding-top: 40px; padding-bottom: 30px; }
+        .profile-avatar { 
+            width: 100px; height: 100px; background: linear-gradient(135deg, #22c55e, #10b981); 
+            border-radius: 50%; display: flex; justify-content: center; align-items: center; 
+            color: white; font-size: 36px; font-weight: bold; margin: 0 auto 20px; 
+            box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);
+        }
+        .profile-name { font-size: 24px; font-weight: 700; color: #14532d; margin-bottom: 5px; }
+        .profile-meta { font-size: 14px; color: #166534; opacity: 0.8; margin-bottom: 20px; }
+        
+        .info-list { list-style: none; text-align: left; }
+        .info-list li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px dashed rgba(20, 83, 45, 0.1); font-size: 14px; }
+        .info-list li:last-child { border-bottom: none; }
+        .info-list .label { color: #166534; opacity: 0.8; }
+        .info-list .value { color: #14532d; font-weight: 600; }
+
+        /* --- 右侧：详细档案 --- */
+        /* 状态标签 */
+        .status-tag { 
+            display: inline-block; padding: 6px 15px; border-radius: 20px; 
+            font-size: 13px; font-weight: bold; margin-bottom: 15px; 
+        }
+        .tag-normal { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .tag-warning { background: #fef9c3; color: #92400e; border: 1px solid #fde68a; }
+
+        /* 数据网格 */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: #f0fdf4; padding: 15px; border-radius: 16px; text-align: center; border: 1px solid #bbf7d0; }
+        .stat-box .num { font-size: 24px; font-weight: 800; color: #15803d; }
+        .stat-box .desc { font-size: 12px; color: #166534; opacity: 0.8; margin-top: 5px; }
+
+        /* 谈话记录列表 */
+        .record-item { padding: 15px; background: rgba(255,255,255,0.6); border-radius: 12px; margin-bottom: 10px; border-left: 3px solid #86efac; }
+        .record-date { font-size: 12px; color: #16a34a; font-weight: bold; margin-bottom: 5px; }
+        .record-text { font-size: 14px; color: #14532d; }
+
+        /* 操作按钮 */
+        .action-btns { display: flex; gap: 15px; margin-top: 20px; }
+        .btn { 
+            flex: 1; padding: 14px; border: none; border-radius: 50px; 
+            font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.3s; text-align: center;
+        }
+        .btn-primary { background: linear-gradient(135deg, #22c55e, #10b981); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3); }
+        .btn-secondary { background: white; color: #166534; border: 1px solid #bbf7d0; }
+        .btn-secondary:hover { background: #f0fdf4; }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航 -->
+    <header>
+        <div class="navbar">
+            <a href="counselor_dashboard.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> 返回工作台</a>
+            <div class="logo"><i class="fa-solid fa-leaf"></i> 青听 <span style="font-size:13px; opacity:0.6; font-weight:normal; margin-left:15px;">学生档案</span></div>
+            <div style="width: 100px;"></div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="loadingState" style="text-align:center;padding:80px 0;opacity:0.5;">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size:30px;color:#22c55e;"></i>
+            <p style="margin-top:15px;">正在加载学生档案数据...</p>
+        </div>
+        <div class="profile-layout" id="profileLayout" style="display:none;">
+            <!-- 左侧：基础信息 -->
+            <div>
+                <div class="card profile-header">
+                    <div class="profile-avatar" id="avatarChar">?</div>
+                    <div class="profile-name" id="studentName">-</div>
+                    <div class="profile-meta" id="studentMeta">-</div>
+                    <span class="status-tag" id="statusTag"><i class="fa-solid fa-circle-check"></i> 加载中</span>
+                    
+                    <ul class="info-list" id="infoList">
+                        <li><span class="label">学号</span><span class="value" id="infoUsername">-</span></li>
+                        <li><span class="label">数据周期</span><span class="value" id="infoPeriod">-</span></li>
+                        <li><span class="label">对话次数</span><span class="value" id="infoSessions">-</span></li>
+                        <li><span class="label">情绪记录数</span><span class="value" id="infoMessages">-</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 右侧：详细档案 -->
+            <div>
+                <!-- 心理状态评估 -->
+                <div class="card">
+                    <h3><i class="fa-solid fa-heart-pulse"></i> 心理状态评估</h3>
+                    <p style="font-size:14px; color:#166534; margin-bottom:20px;">基于AI树洞对话情绪标签数据聚合生成（不含对话原文）</p>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="num" id="statEmotionIndex">-</div>
+                            <div class="desc">综合情绪指数</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="num" id="statDominant">-</div>
+                            <div class="desc">主导情绪</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="num" id="statLateNight">-</div>
+                            <div class="desc">深夜倾诉次数</div>
+                        </div>
+                    </div>
+                    <!-- 情绪分布条 -->
+                    <div id="emotionDistBar" style="margin-bottom:18px;"></div>
+                    <p id="aiSummary" style="font-size:14px; color:#14532d; background:#f0fdf4; padding:15px; border-radius:12px; border-left:3px solid #22c55e;">
+                        <b>AI分析摘要:</b> 加载中...
+                    </p>
+                </div>
+
+                <!-- 近期情绪趋势 -->
+                <div class="card" id="trendCard" style="display:none;">
+                    <h3><i class="fa-solid fa-chart-line"></i> 近期情绪趋势</h3>
+                    <div id="trendList" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+                </div>
+
+                <!-- 人格测评结果 -->
+                <div class="card" id="personalityCard" style="display:none;">
+                    <h3><i class="fa-solid fa-brain"></i> 升学规划人格测评</h3>
+                    <p style="font-size:12px;color:#999;margin-bottom:12px;">测评时间：<span id="personalityTime">-</span></p>
+                    <div id="personalityText" style="font-size:14px; color:#14532d; background:#f0fdf4; padding:18px; border-radius:12px; border-left:3px solid #155e75; line-height:1.8;"></div>
+                    <p id="personalityRefs" style="font-size:11px;color:#64748b;margin-top:10px;padding:8px 12px;background:#f8fafc;border-radius:8px;line-height:1.5;"></p>
+                </div>
+
+                <!-- 辅导员谈话记录 -->
+                <div class="card">
+                    <h3><i class="fa-solid fa-comments"></i> 历史谈话记录</h3>
+                    <div id="recordsList"><div style="text-align:center;opacity:0.5;padding:20px;">加载中...</div></div>
+                    
+                    <div class="action-btns">
+                        <button class="btn btn-secondary" onclick="openAddRecord()"><i class="fa-solid fa-plus"></i> 新增谈话记录</button>
+                        <button class="btn btn-primary" style="display:none;"><i class="fa-solid fa-calendar-check"></i> 发起约谈邀请</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增谈话记录弹窗 -->
+    <div id="addRecordOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(20,83,45,0.4);backdrop-filter:blur(8px);z-index:1000;justify-content:center;align-items:center;">
+        <div style="background:white;border-radius:24px;max-width:500px;width:90%;padding:30px;box-shadow:0 25px 60px rgba(20,83,45,0.2);">
+            <h3 style="margin-bottom:18px;color:#14532d;"><i class="fa-solid fa-pen-to-square" style="color:#22c55e;margin-right:8px;"></i>新增谈话记录</h3>
+            <textarea id="recordContent" rows="4" placeholder="请记录本次谈话的主要内容..." style="width:100%;padding:12px;border:1px solid #bbf7d0;border-radius:12px;font-size:14px;background:#f0fdf4;resize:vertical;font-family:inherit;margin-bottom:12px;"></textarea>
+            <input type="text" id="recordTags" placeholder="标签（用逗号分隔，如：学业压力,宿舍关系）" style="width:100%;padding:10px;border:1px solid #bbf7d0;border-radius:12px;background:#f0fdf4;margin-bottom:16px;">
+            <div style="display:flex;gap:12px;">
+                <button onclick="closeAddRecord()" style="flex:1;padding:12px;border:1px solid #bbf7d0;border-radius:50px;background:white;color:#166534;font-size:14px;font-weight:bold;cursor:pointer;">取消</button>
+                <button onclick="submitRecord()" style="flex:1;padding:12px;border:none;border-radius:50px;background:linear-gradient(135deg,#22c55e,#10b981);color:white;font-size:14px;font-weight:bold;cursor:pointer;">保存</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+const API_BASE = window.location.origin;
+const token = sessionStorage.getItem('token') || '';
+const headers = token ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token } : { 'Content-Type': 'application/json' };
+
+// 从 URL 获取 student_id 参数
+const urlParams = new URLSearchParams(window.location.search);
+const studentId = urlParams.get('student_id');
+
+if (!studentId) {
+    document.getElementById('loadingState').innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="font-size:30px;color:#f59e0b;"></i><p style="margin-top:15px;color:#b91c1c;">缺少学生ID参数，请从工作台进入</p>';
+}
+
+async function request(url) {
+    const res = await fetch(url, { headers });
+    if (res.status === 401) {
+        sessionStorage.clear();
+        localStorage.removeItem('qingting_user');
+        window.location.href = '/login.html';
+        throw new Error('登录已过期，请重新登录');
+    }
+    if (!res.ok) throw new Error(await res.text());
+    return await res.json();
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+}
+
+function formatTime(t) {
+    if (!t) return '-';
+    const d = new Date(t);
+    return d.toLocaleDateString('zh-CN') + ' ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+}
+
+const emotionColors = {
+    '开心': '#22c55e', '平静': '#60a5fa', '满足': '#a78bfa', '兴奋': '#f59e0b', '愉悦': '#34d399',
+    '悲伤': '#6366f1', '焦虑': '#f97316', '愤怒': '#ef4444', '恐惧': '#8b5cf6', '低落': '#64748b'
+};
+
+let psychData = null;
+let detailData = null;
+
+async function loadData() {
+    if (!studentId) return;
+    try {
+        const [psych, detail] = await Promise.all([
+            request(API_BASE + '/counselor/student/' + studentId + '/psych-analysis'),
+            request(API_BASE + '/counselor/student/' + studentId + '/detail')
+        ]);
+        psychData = psych;
+        detailData = detail;
+        renderAll(psych, detail);
+    } catch(e) {
+        document.getElementById('loadingState').innerHTML = 
+            '<i class="fa-solid fa-triangle-exclamation" style="font-size:30px;color:#ef4444;"></i>' +
+            '<p style="margin-top:15px;color:#b91c1c;">数据加载失败：' + escapeHtml(String(e)) + '</p>';
+    }
+}
+
+function renderAll(psych, detail) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('profileLayout').style.display = 'grid';
+
+    // === 左侧基础信息 ===
+    const name = psych.real_name || detail.real_name || '未知';
+    document.getElementById('avatarChar').textContent = name[0] || '?';
+    document.getElementById('studentName').textContent = name;
+    const dept = detail.department || '';
+    const major = detail.major || '';
+    document.getElementById('studentMeta').textContent = (dept + ' ' + major).trim() || '-';
+    document.getElementById('infoUsername').textContent = psych.username || detail.username || '-';
+    document.getElementById('infoPeriod').textContent = psych.data_period || '暂无数据';
+    document.getElementById('infoSessions').textContent = psych.total_sessions + ' 次';
+    document.getElementById('infoMessages').textContent = psych.total_messages + ' 条';
+
+    // 风险标签
+    const statusTag = document.getElementById('statusTag');
+    const negRate = parseInt(psych.negative_rate) || 0;
+    if (negRate >= 60 || (psych.emotion_index && psych.emotion_index < 35)) {
+        statusTag.className = 'status-tag tag-warning';
+        statusTag.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> 需重点关注';
+    } else if (negRate >= 40 || (psych.emotion_index && psych.emotion_index < 50)) {
+        statusTag.className = 'status-tag tag-warning';
+        statusTag.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> 需关注';
+    } else {
+        statusTag.className = 'status-tag tag-normal';
+        statusTag.innerHTML = '<i class="fa-solid fa-circle-check"></i> 状态正常';
+    }
+
+    // === 心理状态评估 ===
+    document.getElementById('statEmotionIndex').textContent = psych.emotion_index ?? '-';
+    document.getElementById('statDominant').textContent = psych.dominant_emotion || '-';
+    document.getElementById('statLateNight').textContent = psych.late_night_count + '次';
+
+    // 情绪指数颜色
+    const eiEl = document.getElementById('statEmotionIndex');
+    if (psych.emotion_index !== null) {
+        if (psych.emotion_index >= 60) eiEl.style.color = '#15803d';
+        else if (psych.emotion_index >= 40) eiEl.style.color = '#f59e0b';
+        else eiEl.style.color = '#dc2626';
+    }
+
+    // 情绪分布条
+    const dist = psych.emotion_distribution || {};
+    const distKeys = Object.keys(dist);
+    if (distKeys.length > 0) {
+        const total = Object.values(dist).reduce((a, b) => a + b, 0);
+        let barHtml = '<div style="display:flex;height:24px;border-radius:12px;overflow:hidden;margin-bottom:8px;">';
+        distKeys.sort((a, b) => dist[b] - dist[a]).forEach(k => {
+            const pct = (dist[k] / total * 100).toFixed(1);
+            const color = emotionColors[k] || '#94a3b8';
+            barHtml += '<div style="width:' + pct + '%;background:' + color + ';min-width:' + (pct > 5 ? '0' : '2') + 'px;" title="' + k + ' ' + pct + '%"></div>';
+        });
+        barHtml += '</div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#666;">';
+        distKeys.forEach(k => {
+            const pct = (dist[k] / total * 100).toFixed(0);
+            const color = emotionColors[k] || '#94a3b8';
+            barHtml += '<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + color + ';margin-right:4px;"></span>' + k + ' ' + pct + '%</span>';
+        });
+        barHtml += '</div>';
+        document.getElementById('emotionDistBar').innerHTML = barHtml;
+    }
+
+    // AI分析摘要
+    const negEmotions = ['悲伤', '焦虑', '愤怒', '恐惧', '低落'];
+    const borderColor = negEmotions.includes(psych.dominant_emotion) ? '#f59e0b' : '#22c55e';
+    document.getElementById('aiSummary').style.borderLeftColor = borderColor;
+    document.getElementById('aiSummary').innerHTML = '<b>AI分析摘要:</b> ' + escapeHtml(psych.ai_summary);
+
+    // === 近期情绪趋势 ===
+    if (psych.recent_trend && psych.recent_trend.length > 0) {
+        document.getElementById('trendCard').style.display = 'block';
+        let trendHtml = '';
+        psych.recent_trend.forEach(t => {
+            const color = emotionColors[t.emotion] || '#94a3b8';
+            const isNeg = negEmotions.includes(t.emotion);
+            trendHtml += '<div style="padding:8px 14px;border-radius:10px;font-size:13px;background:' + (isNeg ? '#fef2f2' : '#f0fdf4') + ';border:1px solid ' + (isNeg ? '#fecaca' : '#bbf7d0') + ';">' +
+                '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + color + ';margin-right:6px;"></span>' +
+                escapeHtml(t.emotion) +
+                '<span style="margin-left:6px;font-size:11px;color:#999;">' + (t.time || '') + '</span></div>';
+        });
+        document.getElementById('trendList').innerHTML = trendHtml;
+    }
+
+    // === 人格测评 ===
+    if (psych.personality_analysis) {
+        document.getElementById('personalityCard').style.display = 'block';
+        document.getElementById('personalityTime').textContent = psych.personality_test_time || '-';
+
+        const analysis = psych.personality_analysis || '';
+
+        // 提取参考文献（[1]、[2]、[3]等标记及后面的内容）
+        const refPattern = /(?:\s*[\[「]?(\d+)[\]」]|\s*(?:参考文献|参考来源|References?)[：:]\s*)[\s\S]*$/i;
+        const refMatch = analysis.match(refPattern);
+        let mainText = analysis;
+        let refsText = '';
+
+        if (refMatch) {
+            mainText = analysis.substring(0, refMatch.index).trim();
+            refsText = refMatch[0].trim();
+        }
+
+        // 分段处理：按「」或【】或换行分段，每段用<p>包裹并添加适当间距
+        let formattedHtml = '';
+        // 先按常见分隔符分割
+        const segments = mainText.split(/(?=[\n「【])/);
+        segments.forEach((seg, idx) => {
+            const cleanSeg = seg.trim();
+            if (!cleanSeg) return;
+            // 将 [数字] 引用标记缩小显示
+            const smallRefs = cleanSeg.replace(/\[(\d+)\]/g, '<sup style="font-size:10px;color:#22c55e;font-weight:600;margin:0 1px;">[$1]</sup>');
+            formattedHtml += `<p style="margin-bottom:12px;text-indent:0;">${smallRefs}</p>`;
+        });
+
+        document.getElementById('personalityText').innerHTML = formattedHtml || '<p style="color:#94a3b8;">暂无分析结果</p>';
+
+        // 显示参考文献（如果有）
+        if (refsText) {
+            const cleanRefs = refsText.replace(/\[(\d+)\]/g, '<sup style="font-size:10px;color:#22c55e;font-weight:600;margin:0 1px;">[$1]</sup>');
+            document.getElementById('personalityRefs').innerHTML = '<i class="fa-solid fa-book" style="margin-right:4px;"></i>' + cleanRefs;
+            document.getElementById('personalityRefs').style.display = 'block';
+        } else {
+            document.getElementById('personalityRefs').style.display = 'none';
+        }
+    }
+
+    // === 谈话记录 ===
+    const records = detail.conversation_records || [];
+    if (records.length > 0) {
+        let recHtml = '';
+        records.forEach(r => {
+            recHtml += '<div class="record-item">' +
+                '<div class="record-date">' + formatTime(r.time) + '</div>' +
+                '<div class="record-text">' + escapeHtml(r.content) + '</div>' +
+                (r.tags ? '<div style="font-size:12px;color:#16a34a;margin-top:5px;">' + escapeHtml(r.tags) + '</div>' : '') +
+                '</div>';
+        });
+        document.getElementById('recordsList').innerHTML = recHtml;
+    } else {
+        document.getElementById('recordsList').innerHTML = '<div style="text-align:center;opacity:0.5;padding:20px;">暂无谈话记录</div>';
+    }
+}
+
+// 新增谈话记录
+function openAddRecord() {
+    document.getElementById('recordContent').value = '';
+    document.getElementById('recordTags').value = '';
+    document.getElementById('addRecordOverlay').style.display = 'flex';
+}
+function closeAddRecord() {
+    document.getElementById('addRecordOverlay').style.display = 'none';
+}
+async function submitRecord() {
+    const content = document.getElementById('recordContent').value.trim();
+    const tags = document.getElementById('recordTags').value.trim();
+    if (!content) { alert('请输入谈话内容'); return; }
+    try {
+        const url = API_BASE + '/counselor/conversation-record';
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + token,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ student_id: studentId, content: content, tags: tags })
+        });
+        if (res.status === 401) {
+            sessionStorage.clear();
+            localStorage.removeItem('qingting_user');
+            window.location.href = '/login.html';
+            throw new Error('登录已过期');
+        }
+        if (!res.ok) throw new Error('保存失败');
+        closeAddRecord();
+        alert('谈话记录已保存！');
+        loadData();
+    } catch(e) {
+        alert('保存失败：' + e.message);
+    }
+}
+
+// 启动加载
+loadData();
+</script>
+</body>
+</html>

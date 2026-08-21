@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理后台 - 青听 AI校园成长陪伴</title>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0fdf4;
+            color: #14532d;
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .bg-blob {
+            position: fixed; border-radius: 50%; filter: blur(90px);
+            z-index: -1; opacity: 0.7;
+            animation: breezeMove 15s infinite ease-in-out alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: #86efac; animation-duration: 20s; }
+        .blob-2 { bottom: -10%; right: -10%; width: 40vw; height: 40vw; background: #6ee7b7; animation-duration: 25s; animation-delay: -5s; }
+        .blob-3 { top: 30%; left: 30%; width: 35vw; height: 35vw; background: #bef264; opacity: 0.5; animation-duration: 22s; animation-delay: -10s; }
+        @keyframes breezeMove {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 30px) scale(1.15); }
+            100% { transform: translate(-30px, -40px) scale(0.95); }
+        }
+        header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(20, 83, 45, 0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .navbar { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 18px 30px; }
+        .logo {
+            font-size: 28px; font-weight: 800; color: #166534;
+            display: flex; align-items: center; gap: 12px;
+            letter-spacing: 3px; text-decoration: none;
+        }
+        .logo i { color: #22c55e; font-size: 24px; filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.4)); }
+        .logo span { font-size: 13px; opacity: 0.6; font-weight: normal; margin-left: 15px; letter-spacing: 1px; border-left: 1px solid rgba(20, 83, 45, 0.3); padding-left: 15px; }
+        .nav-links { display: flex; gap: 12px; align-items: center; }
+        .back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 22px; border-radius: 25px;
+            color: #166534; font-size: 14px; font-weight: 500;
+            text-decoration: none; background: rgba(34, 197, 94, 0.1);
+            transition: all 0.3s;
+        }
+        .back-link:hover { background: #dcfce7; color: #15803d; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; min-height: 80vh; }
+        .section-header { margin-bottom: 30px; text-align: left; position: relative; padding-left: 20px; border-left: 4px solid #22c55e; }
+        .section-title { font-size: 32px; margin-bottom: 8px; font-weight: 700; color: #14532d; }
+        .section-desc { color: #166534; font-size: 15px; opacity: 0.8; }
+
+        .toolbar {
+            display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+            background: rgba(255,255,255,0.85); padding: 16px; border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(20,83,45,0.06);
+            align-items: center;
+        }
+        .toolbar input, .toolbar select {
+            padding: 12px 18px; border-radius: 14px;
+            border: 1px solid #bbf7d0; outline: none; font-size: 15px; background: #f0fdf4; color: #14532d;
+        }
+        .toolbar input:focus, .toolbar select:focus { border-color: #22c55e; }
+        .toolbar input[type="text"] { flex: 1; min-width: 200px; }
+        .toolbar select { min-width: 140px; }
+        .toolbar .btn {
+            padding: 12px 24px; border-radius: 14px; border: none;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.3s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #22c55e, #10b981); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(34,197,94,0.3); }
+        .btn-secondary { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .btn-secondary:hover { background: #dcfce7; }
+        .btn-danger { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #fecaca; }
+        .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+
+        .stats-bar {
+            display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.85); padding: 16px 24px; border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(20,83,45,0.05);
+            min-width: 160px;
+        }
+        .stat-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .stat-value { font-size: 22px; font-weight: 700; color: #14532d; }
+
+        .kb-table-wrap {
+            background: rgba(255,255,255,0.88); border-radius: 22px;
+            box-shadow: 0 10px 30px rgba(20,83,45,0.07);
+            overflow: hidden;
+        }
+        .kb-table { width: 100%; border-collapse: collapse; }
+        .kb-table th, .kb-table td { padding: 16px 20px; text-align: left; font-size: 14px; }
+        .kb-table th {
+            background: #f0fdf4; color: #14532d; font-weight: 600;
+            border-bottom: 1px solid #bbf7d0;
+        }
+        .kb-table td { border-bottom: 1px solid #f0fdf4; color: #166534; }
+        .kb-table tr:hover td { background: #f8fafc; }
+        .kb-table tr:last-child td { border-bottom: none; }
+        .category-tag {
+            display: inline-block; padding: 4px 12px; border-radius: 20px;
+            background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;
+            font-size: 12px; font-weight: 500;
+        }
+        .title-cell { font-weight: 600; color: #14532d; }
+        .ellipsis { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .actions { display: flex; gap: 8px; }
+
+        .empty-tip { text-align: center; padding: 60px 20px; color: #166534; opacity: 0.6; }
+        .pagination {
+            display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 24px; padding-bottom: 24px;
+        }
+        .pagination button {
+            padding: 10px 22px; border-radius: 12px; border: 1px solid #bbf7d0;
+            background: white; color: #166534; font-size: 14px; cursor: pointer; transition: 0.3s;
+        }
+        .pagination button:hover:not(:disabled) { background: #dcfce7; border-color: #22c55e; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination span { font-size: 14px; color: #166534; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(20,83,45,0.35);
+            display: none; align-items: center; justify-content: center;
+            z-index: 200; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: white; border-radius: 24px; max-width: 720px; width: 100%;
+            max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(20,83,45,0.2);
+            animation: modalSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes modalSlideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 24px 28px 18px; border-bottom: 1px solid #f0fdf4; position: relative; }
+        .modal-header h3 { font-size: 20px; color: #14532d; padding-right: 40px; }
+        .modal-close {
+            position: absolute; top: 20px; right: 20px; width: 36px; height: 36px;
+            border-radius: 50%; border: none; background: #f0fdf4; color: #166534;
+            font-size: 16px; cursor: pointer; transition: 0.3s;
+        }
+        .modal-close:hover { background: #fee2e2; color: #dc2626; }
+        .modal-body { padding: 24px 28px 28px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #14532d; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 16px; border-radius: 12px;
+            border: 1px solid #bbf7d0; outline: none; font-size: 14px;
+            background: #f8fafc; color: #166534; font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #22c55e; background: #fff; }
+        .form-group textarea { min-height: 120px; resize: vertical; line-height: 1.7; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .hint { font-size: 12px; color: #64748b; margin-top: 4px; }
+
+        .articles-section { margin-top: 22px; padding-top: 22px; border-top: 1px dashed #bbf7d0; }
+        .articles-section h4 { font-size: 15px; color: #14532d; margin-bottom: 12px; }
+        .article-row {
+            display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 8px;
+            align-items: center; margin-bottom: 8px;
+        }
+        .article-row input {
+            padding: 10px 12px; border-radius: 10px; border: 1px solid #bbf7d0;
+            font-size: 13px; background: #f8fafc; color: #166534;
+        }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500;
+        }
+        .status-ok { background: #dcfce7; color: #15803d; }
+        .status-pending { background: #fef9c3; color: #a16207; }
+
+        .toast {
+            position: fixed; top: 24px; right: 24px; z-index: 300;
+            padding: 14px 22px; border-radius: 14px; color: white; font-size: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            transform: translateX(150%); transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { background: linear-gradient(135deg, #22c55e, #10b981); }
+        .toast.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+        .login-tip {
+            text-align: center; padding: 80px 20px;
+        }
+        .login-tip h2 { font-size: 24px; margin-bottom: 16px; }
+        .login-tip p { color: #64748b; margin-bottom: 24px; }
+
+        @media (max-width: 768px) {
+            .navbar { padding: 14px 20px; flex-wrap: wrap; gap: 12px; }
+            .section-title { font-size: 26px; }
+            .kb-table th, .kb-table td { padding: 12px 14px; font-size: 13px; }
+            .ellipsis { max-width: 120px; }
+            .form-row { grid-template-columns: 1fr; }
+            .article-row { grid-template-columns: 1fr; }
+            .actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <header>
+        <div class="navbar">
+            <a href="qingting.html" class="logo"><i class="fa-solid fa-seedling"></i>青听<span>知识库管理后台</span></a>
+            <div class="nav-links">
+                <a href="psychology_kb.html" class="back-link"><i class="fa-solid fa-book-open"></i> 心理锦囊</a>
+                <a href="qingting.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> 返回首页</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="section-header">
+            <h1 class="section-title">心理知识库管理</h1>
+            <p class="section-desc">新增、编辑、删除知识条目，保存后自动重新生成向量嵌入。</p>
+        </div>
+
+        <div id="authPanel" class="login-tip" style="display:none;">
+            <h2>需要管理员权限</h2>
+            <p>本页面仅辅导员或心理老师可访问。请先登录教职工账号。</p>
+            <a href="login.html" class="btn btn-primary">去登录</a>
+        </div>
+
+        <div id="adminPanel">
+            <div class="stats-bar">
+                <div class="stat-card"><div class="stat-label">总条目</div><div class="stat-value" id="statTotal">-</div></div>
+                <div class="stat-card"><div class="stat-label">分类数</div><div class="stat-value" id="statCategories">-</div></div>
+                <div class="stat-card"><div class="stat-label">已生成向量</div><div class="stat-value" id="statEmbeddings">-</div></div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="searchInput" placeholder="搜索标题、内容、分类...">
+                <select id="categoryFilter"><option value="">全部分类</option></select>
+                <button class="btn btn-secondary" onclick="loadItems(0)"><i class="fa-solid fa-search"></i> 查询</button>
+                <button class="btn btn-primary" onclick="openCreateModal()"><i class="fa-solid fa-plus"></i> 新增条目</button>
+            </div>
+
+            <div class="kb-table-wrap">
+                <table class="kb-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>分类</th>
+                            <th>标题</th>
+                            <th>简介</th>
+                            <th>向量状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kbTableBody"><tr><td colspan="6" class="empty-tip">加载中...</td></tr></tbody>
+                </table>
+                <div class="pagination" id="pagination" style="display:none;">
+                    <button id="prevBtn" onclick="changePage(-1)">上一页</button>
+                    <span id="pageInfo">第 1 页</span>
+                    <button id="nextBtn" onclick="changePage(1)">下一页</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 编辑/新增弹窗 -->
+    <div class="modal-overlay" id="itemModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modalTitle">新增知识条目</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="kbForm" onsubmit="return false;">
+                    <input type="hidden" id="editId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>分类 *</label>
+                            <input type="text" id="formCategory" placeholder="如：人际关系、焦虑" required>
+                        </div>
+                        <div class="form-group">
+                            <label>子分类</label>
+                            <input type="text" id="formSubcategory" placeholder="如：书籍推荐、应对方法">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>标题 *</label>
+                        <input type="text" id="formTitle" placeholder="知识或书籍名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label>简介</label>
+                        <input type="text" id="formSummary" placeholder="一句话概括，用于列表展示和向量检索">
+                    </div>
+                    <div class="form-group">
+                        <label>正文内容 *</label>
+                        <textarea id="formContent" placeholder="详细内容。书籍条目可写核心观点、适合什么困惑、不看书也能用的建议..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>来源 / 文献</label>
+                        <input type="text" id="formSource" placeholder="如：作者. (年份). 《书名》. 出版社.">
+                        <div class="hint">留空会自动根据分类生成默认来源。</div>
+                    </div>
+
+                    <div class="articles-section" id="articlesSection">
+                        <h4><i class="fa-solid fa-link"></i> 延伸阅读链接（可选）</h4>
+                        <div id="articlesList"></div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleRow()" style="margin-top:8px;"><i class="fa-solid fa-plus"></i> 添加链接</button>
+                    </div>
+
+                    <div style="margin-top:24px; display:flex; gap:12px; justify-content:flex-end;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                        <button type="button" class="btn btn-primary" onclick="saveItem()" id="saveBtn"><i class="fa-solid fa-save"></i> 保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const LIMIT = 15;
+        let currentOffset = 0;
+        let currentTotal = 0;
+        let currentCategory = '';
+        let categories = [];
+        let editingItem = null;
+
+        function getToken() {
+            return sessionStorage.getItem('token') || localStorage.getItem('token') || '';
+        }
+
+        function getCurrentUser() {
+            try {
+                const user = JSON.parse(localStorage.getItem('qingting_user') || sessionStorage.getItem('qingting_user') || 'null');
+                if (user && !user.role) {
+                    user.role = sessionStorage.getItem('role') || '';
+                }
+                return user;
+            } catch (e) { return null; }
+        }
+
+        function showToast(msg, type='success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast ' + type + ' show';
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function checkAuth() {
+            const user = getCurrentUser();
+            const token = getToken();
+            if (!token || !user || !['counselor','teacher'].includes(user.role)) {
+                document.getElementById('authPanel').style.display = 'block';
+                document.getElementById('adminPanel').style.display = 'none';
+                return false;
+            }
+            document.getElementById('authPanel').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            return true;
+        }
+
+        async function request(path, options={}) {
+            options.headers = options.headers || {};
+            options.headers['Authorization'] = 'Bearer ' + getToken();
+            if (options.body && typeof options.body === 'object') {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(options.body);
+            }
+            const res = await fetch(API_BASE + path, options);
+            if (res.status === 401 || res.status === 403) {
+                showToast('权限不足，请重新登录教职工账号', 'error');
+                setTimeout(() => {
+                    sessionStorage.removeItem('token');
+                    localStorage.removeItem('token');
+                    window.location.href = 'login.html';
+                }, 1500);
+                throw new Error('auth');
+            }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || '请求失败');
+            return data;
+        }
+
+        async function loadCategories() {
+            try {
+                const data = await request('/coach/kb/categories?include_test=true');
+                categories = data.categories || [];
+                const sel = document.getElementById('categoryFilter');
+                sel.innerHTML = '<option value="">全部分类</option>';
+                categories.forEach(c => {
+                    sel.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+                });
+                document.getElementById('statCategories').textContent = categories.length;
+            } catch (e) { console.error('加载分类失败', e); }
+        }
+
+        async function loadStats() {
+            try {
+                const items = await request('/coach/kb/items?limit=1&include_test=true');
+                document.getElementById('statTotal').textContent = items.total || 0;
+                // 统计已生成向量的数量
+                const embData = await request('/coach/kb/embedding-status/all');
+                document.getElementById('statEmbeddings').textContent = embData.embedded_count || 0;
+            } catch (e) {
+                document.getElementById('statTotal').textContent = '-';
+                document.getElementById('statEmbeddings').textContent = '-';
+            }
+        }
+
+        async function loadItems(offset=0) {
+            currentOffset = offset;
+            const search = document.getElementById('searchInput').value.trim();
+            currentCategory = document.getElementById('categoryFilter').value;
+            const tbody = document.getElementById('kbTableBody');
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-tip">加载中...</td></tr>';
+            try {
+                let url = `/coach/kb/items?limit=${LIMIT}&offset=${offset}&include_test=true`;
+                if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+                if (search) url += `&search=${encodeURIComponent(search)}`;
+                const data = await request(url);
+                currentTotal = data.total || 0;
+                renderItems(data.items || []);
+                renderPagination();
+            } catch (e) {
+                console.error('加载失败', e);
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-tip">加载失败，请检查权限或网络</td></tr>';
+            }
+        }
+
+        async function checkEmbeddingStatus(id) {
+            try {
+                const d = await request(`/coach/kb/item/${id}/embedding-status`);
+                return d.has_embedding ? '已生成' : '未生成';
+            } catch (e) { return '未知'; }
+        }
+
+        function renderItems(items) {
+            const tbody = document.getElementById('kbTableBody');
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-tip">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(item => `
+                <tr data-id="${item.id}">
+                    <td>${item.id}</td>
+                    <td><span class="category-tag">${escapeHtml(item.category || '')}</span></td>
+                    <td class="title-cell">${escapeHtml(item.title || '')}</td>
+                    <td class="ellipsis" title="${escapeHtml(item.summary || '')}">${escapeHtml(item.summary || '')}</td>
+                    <td><span class="status-badge status-pending emb-status">检测中…</span></td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-secondary btn-sm" onclick="openEditModal(${item.id})"><i class="fa-solid fa-pen"></i> 编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})"><i class="fa-solid fa-trash"></i> 删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            // 异步检查向量状态
+            items.forEach(async item => {
+                const status = await checkEmbeddingStatus(item.id);
+                const row = tbody.querySelector(`tr[data-id="${item.id}"]`);
+                if (row) {
+                    const badge = row.querySelector('.emb-status');
+                    badge.textContent = status;
+                    badge.className = 'status-badge emb-status ' + (status === '已生成' ? 'status-ok' : 'status-pending');
+                }
+            });
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(currentTotal / LIMIT);
+            const currentPage = Math.floor(currentOffset / LIMIT) + 1;
+            const p = document.getElementById('pagination');
+            if (totalPages <= 1) { p.style.display = 'none'; return; }
+            p.style.display = 'flex';
+            document.getElementById('pageInfo').textContent = `第 ${currentPage} / ${totalPages} 页`;
+            document.getElementById('prevBtn').disabled = currentOffset <= 0;
+            document.getElementById('nextBtn').disabled = currentOffset + LIMIT >= currentTotal;
+        }
+
+        function changePage(dir) {
+            const newOffset = currentOffset + dir * LIMIT;
+            if (newOffset < 0 || newOffset >= currentTotal) return;
+            loadItems(newOffset);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openModal() {
+            document.getElementById('itemModal').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('itemModal').classList.remove('active');
+            document.getElementById('kbForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('articlesList').innerHTML = '';
+            editingItem = null;
+        }
+
+        function openCreateModal() {
+            document.getElementById('modalTitle').textContent = '新增知识条目';
+            document.getElementById('saveBtn').innerHTML = '<i class="fa-solid fa-save"></i> 创建';
+            document.getElementById('articlesSection').style.display = 'block';
+            openModal();
+        }
+
+        async function openEditModal(id) {
+            try {
+                const item = await request(`/coach/kb/item/${id}`);
+                editingItem = item;
+                document.getElementById('modalTitle').textContent = '编辑知识条目';
+                document.getElementById('saveBtn').innerHTML = '<i class="fa-solid fa-save"></i> 保存';
+                document.getElementById('editId').value = item.id;
+                document.getElementById('formCategory').value = item.category || '';
+                document.getElementById('formSubcategory').value = item.subcategory || '';
+                document.getElementById('formTitle').value = item.title || '';
+                document.getElementById('formSummary').value = item.summary || '';
+                document.getElementById('formContent').value = item.content || '';
+                document.getElementById('formSource').value = item.source || '';
+                // 渲染延伸阅读
+                const list = document.getElementById('articlesList');
+                list.innerHTML = '';
+                (item.related_articles || []).forEach(a => addArticleRow(a));
+                if (!item.related_articles || !item.related_articles.length) addArticleRow();
+                document.getElementById('articlesSection').style.display = 'block';
+                openModal();
+            } catch (e) {
+                showToast('加载详情失败', 'error');
+            }
+        }
+
+        function addArticleRow(data={}) {
+            const id = data.id || '';
+            const div = document.createElement('div');
+            div.className = 'article-row';
+            div.dataset.linkId = id;
+            div.innerHTML = `
+                <input type="text" placeholder="文章标题" class="art-title" value="${escapeHtml(data.title || '')}">
+                <input type="text" placeholder="https://..." class="art-url" value="${escapeHtml(data.url || '')}">
+                <input type="text" placeholder="作者" class="art-author" value="${escapeHtml(data.author || '')}">
+                <input type="text" placeholder="来源机构" class="art-source-org" value="${escapeHtml(data.source_org || '')}">
+                <input type="text" placeholder="权威性说明" class="art-note" value="${escapeHtml(data.authority_note || '')}">
+                <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()"><i class="fa-solid fa-minus"></i></button>
+            `;
+            document.getElementById('articlesList').appendChild(div);
+        }
+
+        function collectArticles() {
+            const rows = document.querySelectorAll('#articlesList .article-row');
+            const articles = [];
+            rows.forEach(row => {
+                const title = row.querySelector('.art-title').value.trim();
+                const url = row.querySelector('.art-url').value.trim();
+                if (!title || !url) return;
+                articles.push({
+                    title,
+                    url,
+                    author: row.querySelector('.art-author').value.trim(),
+                    source_org: row.querySelector('.art-source-org').value.trim(),
+                    authority_note: row.querySelector('.art-note').value.trim(),
+                });
+            });
+            return articles;
+        }
+
+        async function saveItem() {
+            const id = document.getElementById('editId').value;
+            const payload = {
+                category: document.getElementById('formCategory').value.trim(),
+                subcategory: document.getElementById('formSubcategory').value.trim(),
+                title: document.getElementById('formTitle').value.trim(),
+                summary: document.getElementById('formSummary').value.trim(),
+                content: document.getElementById('formContent').value.trim(),
+                source: document.getElementById('formSource').value.trim(),
+            };
+            if (!payload.category || !payload.title || !payload.content) {
+                showToast('请填写分类、标题和正文', 'error'); return;
+            }
+
+            const articles = collectArticles();
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 保存中…';
+
+            try {
+                let item;
+                if (id) {
+                    item = await request(`/coach/kb/item/${id}`, { method: 'PUT', body: payload });
+                    // 删除旧链接后重新添加
+                    if (editingItem && editingItem.related_articles) {
+                        for (const a of editingItem.related_articles) {
+                            await request(`/coach/kb/item/${id}/article/${a.id}`, { method: 'DELETE' }).catch(() => {});
+                        }
+                    }
+                } else {
+                    item = await request('/coach/kb/item', { method: 'POST', body: payload });
+                }
+                const newId = item.id || id;
+                for (const a of articles) {
+                    await request(`/coach/kb/item/${newId}/article`, { method: 'POST', body: a }).catch(e => console.error('添加链接失败', e));
+                }
+                showToast(id ? '保存成功' : '创建成功');
+                closeModal();
+                loadItems(currentOffset);
+                loadCategories();
+                loadStats();
+            } catch (e) {
+                showToast(e.message || '保存失败', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = id ? '<i class="fa-solid fa-save"></i> 保存' : '<i class="fa-solid fa-save"></i> 创建';
+            }
+        }
+
+        async function deleteItem(id) {
+            if (!confirm(`确定要删除 ID 为 ${id} 的知识条目吗？\n删除后无法恢复，关联的向量嵌入和延伸阅读也会一并删除。`)) return;
+            try {
+                await request(`/coach/kb/item/${id}`, { method: 'DELETE' });
+                showToast('删除成功');
+                loadItems(currentOffset);
+                loadStats();
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 搜索框回车
+        document.getElementById('searchInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') loadItems(0);
+        });
+
+        // 初始化
+        if (checkAuth()) {
+            loadCategories();
+            loadStats();
+            loadItems(0);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+sqlalchemy==2.0.36
+pydantic==2.10.4
+dashscope==1.20.14
+numpy==2.2.1
+websocket-client==1.8.0
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.19
+bcrypt==4.2.1
+cryptography==44.0.0
+python-dotenv==1.0.1
+edge-tts==6.1.16
+Pillow==11.1.0
+psutil==6.1.1
+requests==2.32.3
+gunicorn==23.0.0
